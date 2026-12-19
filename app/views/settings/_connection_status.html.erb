@@ -71,9 +71,9 @@
     <% elsif account.reconnect_required? %>
       <p class="mt-4 rounded-2xl bg-[#fff8e8] px-4 py-3 text-sm leading-relaxed text-[#8a5a10]">Meta rejected the saved access token. Reconnect to keep sending.</p>
     <% end %>
-    <p class="mt-4 text-sm leading-relaxed text-[#5c6b63]">This desk is live. Disconnecting returns it to demo mode.</p>
+    <p class="mt-4 text-sm leading-relaxed text-[#5c6b63]">This workspace is live. Disconnecting returns it to demo mode.</p>
   <% else %>
-    <p class="mt-3 text-sm leading-relaxed text-[#5c6b63]">No WhatsApp Business account is connected. This desk runs in demo mode, so nothing reaches WhatsApp.</p>
+    <p class="mt-3 text-sm leading-relaxed text-[#5c6b63]">No WhatsApp Business account is connected. This workspace runs in demo mode, so nothing reaches WhatsApp.</p>
     <% if signup_ready %>
       <p class="mt-2 text-sm leading-relaxed text-[#5c6b63]">Connecting your WhatsApp Business account through Meta turns demo mode off, and messages are then sent for real.</p>
     <% end %>
@@ -86,7 +86,7 @@
     </div>
   <% elsif !signup_ready %>
     <p class="mt-3 text-sm leading-relaxed text-[#5c6b63]">
-      Embedded Signup is not configured. Set the Meta app id, app secret, and configuration id before a business can connect<%= connected ? " or reconnect." : ". Until then this desk stays in demo mode." %>
+      Embedded Signup is not configured. Set the Meta app id, app secret, and configuration id before a business can connect<%= connected ? " or reconnect." : ". Until then this workspace stays in demo mode." %>
     </p>
   <% end %>
 

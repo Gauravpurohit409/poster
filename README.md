@@ -1,20 +1,20 @@
 # Poster
 
-Poster is a WhatsApp campaign desk. You draft a message template, submit it to Meta for review, and — once it is approved — send it to customers who opted in.
+Poster is a WhatsApp marketing workspace. You connect a number, keep the audience, launch an approved campaign, and read replies in Live Chat.
 
-The signed-in workspace uses a light dashboard with Dashboard, Live Chat, Campaigns, Contacts, Templates, and Connection. It is a Rails monolith: Hotwire for the desk, PostgreSQL for the records, Sidekiq and Redis for the sends, and the WhatsApp Cloud API for the live calls. The product notes from the research sit in [WHATSAPP_CAMPAIGN_PLATFORM_RD.md](WHATSAPP_CAMPAIGN_PLATFORM_RD.md).
+The signed-in workspace follows that order: Home, WhatsApp, Contacts, Templates, Campaigns, and Live Chat. Campaign creation is a guided path: choose a template, set the audience, review, then launch. It is a Rails monolith: Hotwire for the screens, PostgreSQL for the records, Sidekiq and Redis for the sends, and the WhatsApp Cloud API for the live calls. The product notes from the research sit in [WHATSAPP_CAMPAIGN_PLATFORM_RD.md](WHATSAPP_CAMPAIGN_PLATFORM_RD.md).
 
 ## What you can do
 
 - Draft a template with a header, body, footer, and up to three buttons, and watch a phone preview while you type.
 - Choose a template type: text, image, video, or document. Media types add a sample header file (an upload or a public link) and the preview shows it above the body. Location, carousel, and limited time offer are shown but not available yet. The type list follows the category, per Meta's rules (`TemplateTypeRules`): authentication templates are text only with no header or media, utility allows text, image, video, document, and location, and marketing also allows carousel and limited time offer.
-- Submit it for review. In demo mode the decision comes back in a few seconds. In live mode Meta reviews it and the status webhook updates the desk.
+- Submit it for review. In demo mode the decision comes back in a few seconds. In live mode Meta reviews it and the status webhook updates the workspace.
 - Build a campaign from an approved template, a shared set of variable values, and a list of phone numbers or a CSV. Campaigns for image, video, and document templates need the media to send, as an upload or a public link. Images must be PNG or JPEG up to 5MB, videos MP4 or 3GP up to 16MB, documents PDF up to 100MB.
 - Launch now or schedule it. Sidekiq sends one message at a time, under the Cloud API throughput, and the campaign page updates as delivery receipts arrive.
 
 ## Demo mode
 
-A new desk starts in demo mode, so you can use the product before a Meta app exists.
+A new workspace starts in demo mode, so you can use the product before a Meta app exists.
 
 - Submitting a template sets it to pending, then approves it about three seconds later.
 - If the body mentions “legal action”, “scam”, or “you have won”, or the template name contains `reject`, the demo review rejects it.
@@ -35,7 +35,7 @@ bin/dev
 
 `bin/dev` starts the web server on port **47291**, the Tailwind watcher, and a Sidekiq worker. Open [http://127.0.0.1:47291](http://127.0.0.1:47291).
 
-Sign in to the seeded desk:
+Sign in to the seeded workspace:
 
 - Email: `demo@marquee.test`
 - Password: `password123`
@@ -59,7 +59,7 @@ redis-server --daemonize yes
 
 Demo mode can still store a token for rehearsal. It does not call Meta.
 
-The Connection page shows whether the desk is connected. A connected desk lists the WhatsApp Business account id, phone number id, the number customers see, the business name, and whether the webhook subscription is in place, and it offers Disconnect instead of Connect. A desk that is not connected offers Connect with Meta. If Meta refuses a step (the code exchange, the webhook subscription, or the phone number registration), the page stays on Connect and names the step and Meta's reason.
+The WhatsApp page shows whether the workspace is connected. A connected workspace lists the WhatsApp Business account id, phone number id, the number customers see, the business name, and whether the webhook subscription is in place, and it offers Disconnect instead of Connect. A workspace that is not connected offers Connect with Meta. If Meta refuses a step (the code exchange, the webhook subscription, or the phone number registration), the page stays on Connect and names the step and Meta's reason.
 
 ### Template submission errors
 
@@ -83,7 +83,7 @@ bundle exec rspec
 
 | Resource | Plan | Role |
 | --- | --- | --- |
-| `meta-messaging-db` | Basic Postgres | App database. Stays up so desks are not wiped after 30 days. |
+| `meta-messaging-db` | Basic Postgres | App database. Stays up so workspaces are not wiped after 30 days. |
 | `meta-messaging-redis` | Starter | Sidekiq and Action Cable. Keeps queued sends across restarts. |
 | `meta-messaging-platform` | Starter | Puma. Stays awake so Meta can deliver webhooks. |
 | `meta-messaging-worker` | Starter | Sidekiq. Sends campaigns and processes webhooks. |
@@ -91,7 +91,7 @@ bundle exec rspec
 
 Sidekiq reads `SIDEKIQ_CONCURRENCY` (default 5) and the database pool is sized to the larger of that and `RAILS_MAX_THREADS`, so every worker thread has a connection. The worker polls the scheduled set every second or so, which keeps the "three seconds" demo review close to three seconds.
 
-The first deploy migrates and seeds the demo desk (`demo@marquee.test` / `password123`). The health check is `/up`.
+The first deploy migrates and seeds the demo workspace (`demo@marquee.test` / `password123`). The health check is `/up`.
 
 `bundle install` prints a Tailwind note that says to pin `tailwindcss-rails` to `~> 3.3.1`. Ignore that note. This app is already on Tailwind v4, and that pin would break the stylesheet.
 
@@ -101,7 +101,7 @@ After the services are up, open the web service URL, sign in, and use Connection
 
 The blueprint generates the Active Record encryption keys on the web service and copies them to the worker. Leave those in place after a WhatsApp token has been saved. `SECRET_KEY_BASE` can stay blank; the app supplies one when Render does not.
 
-`SUPPORT_EMAIL` defaults to mrigank.nehra@novacapitaaldxb.com. That address is who a business emails to ask for deletion. Set `SMTP_ADDRESS`, `SMTP_PORT`, `SMTP_USERNAME`, and `SMTP_PASSWORD` before you require email confirmation. Until `SMTP_ADDRESS` is set, production lets a new desk sign in without a confirmation email and logs a warning at boot. `RETENTION_WEBHOOK_DAYS` defaults to 30 and covers webhook events and inbound replies. `RETENTION_RECIPIENT_DAYS` defaults to 180. Marketing campaigns saved before opt-in tracking have no consent rows, so they need a new opt-in before they can launch.
+`SUPPORT_EMAIL` defaults to mrigank.nehra@novacapitaaldxb.com. That address is who a business emails to ask for deletion. Set `SMTP_ADDRESS`, `SMTP_PORT`, `SMTP_USERNAME`, and `SMTP_PASSWORD` before you require email confirmation. Until `SMTP_ADDRESS` is set, production lets a new workspace sign in without a confirmation email and logs a warning at boot. `RETENTION_WEBHOOK_DAYS` defaults to 30 and covers webhook events and inbound replies. `RETENTION_RECIPIENT_DAYS` defaults to 180. Marketing campaigns saved before opt-in tracking have no consent rows, so they need a new opt-in before they can launch.
 
 
 ### If jobs seem stuck on Render

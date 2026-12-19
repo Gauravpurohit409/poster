@@ -12,9 +12,8 @@
   </head>
 
   <body class="min-h-screen bg-[#f3f6f4] text-[#1b2420] antialiased">
-    <%= render "shared/flash" %>
-
     <% if content_for?(:unframed) %>
+      <%= render "shared/flash" %>
       <%= yield %>
     <% else %>
       <div data-controller="nav" class="relative min-h-screen lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
@@ -24,19 +23,16 @@
               <span class="grid h-9 w-9 place-items-center rounded-lg bg-[#128c4a] text-sm font-bold text-white"><%= app_name.to_s.first %></span>
               <span>
                 <span class="block text-base font-semibold leading-none text-[#12352a]"><%= app_name %></span>
-                <span class="mt-1 block text-xs text-[#6a776f]">WhatsApp workspace</span>
+                <span class="mt-1 block text-xs text-[#6a776f]">WhatsApp marketing</span>
               </span>
             <% end %>
 
             <nav class="mt-7 space-y-1" aria-label="Primary">
               <%= link_to dashboard_path, class: nav_class(dashboard_path) do %>
-                <%= nav_icon(:dashboard) %> Dashboard
+                <%= nav_icon(:dashboard) %> Home
               <% end %>
-              <%= link_to inbox_path, class: nav_class(inbox_path) do %>
-                <%= nav_icon(:chat) %> Live Chat
-              <% end %>
-              <%= link_to campaigns_path, class: nav_class(campaigns_path) do %>
-                <%= nav_icon(:campaigns) %> Campaigns
+              <%= link_to settings_path, class: nav_class(settings_path) do %>
+                <%= nav_icon(:connection) %> WhatsApp
               <% end %>
               <%= link_to contacts_inbox_path, class: nav_item_class(nav_active?(contacts_inbox_path)) do %>
                 <%= nav_icon(:contacts) %> Contacts
@@ -44,15 +40,18 @@
               <%= link_to templates_path, class: nav_class(templates_path) do %>
                 <%= nav_icon(:templates) %> Templates
               <% end %>
-              <%= link_to settings_path, class: nav_class(settings_path) do %>
-                <%= nav_icon(:connection) %> Connection
+              <%= link_to campaigns_path, class: nav_class(campaigns_path) do %>
+                <%= nav_icon(:campaigns) %> Campaigns
+              <% end %>
+              <%= link_to inbox_path, class: nav_class(inbox_path) do %>
+                <%= nav_icon(:chat) %> Live Chat
               <% end %>
             </nav>
 
             <% if current_user.whatsapp_account.demo_mode? %>
               <p class="mt-6 rounded-lg bg-[#f3f6f4] px-3 py-3 text-xs leading-relaxed text-[#5c6b63]">Demo mode is on. Reviews and delivery stay inside <%= app_name %>.</p>
             <% else %>
-              <p class="mt-6 rounded-lg bg-[#e7f6ee] px-3 py-3 text-xs leading-relaxed text-[#0e733c]">Live Meta connection.</p>
+              <p class="mt-6 rounded-lg bg-[#e7f6ee] px-3 py-3 text-xs leading-relaxed text-[#0e733c]">Live WhatsApp connection.</p>
             <% end %>
 
             <div class="mt-auto border-t border-[#e2e8e4] px-2 pt-4">
@@ -84,7 +83,10 @@
                 WhatsApp API · <span class="font-medium text-[#0e733c]">Live</span>
               <% end %>
             </p>
+            <%= link_to "Launch campaign", new_campaign_path, class: "text-sm font-semibold text-[#128c4a]" %>
           </div>
+
+          <%= render "shared/flash" %>
 
           <main class="px-4 py-6 sm:px-8 lg:px-8 lg:py-8">
             <div class="mx-auto max-w-6xl">

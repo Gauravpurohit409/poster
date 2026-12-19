@@ -57,6 +57,20 @@ module ApplicationHelper
     inbox_path(view: "contacts")
   end
 
+  def contact_initials(phone)
+    digits = phone.to_s.gsub(/\D/, "")
+    digits.last(2).presence || "#"
+  end
+
+  def campaign_wizard_steps(current)
+    [
+      [ 1, "Template", current == 1 ],
+      [ 2, "Audience", current == 2 ],
+      [ 3, "Review", current == 3 ],
+      [ 4, "Launch", current == 4 ]
+    ]
+  end
+
   def nav_icon(name)
     paths = {
       dashboard: "M4 4h7v7H4V4zm9 0h7v4h-7V4zM4 13h7v7H4v-7zm9-3h7v10h-7V10z",
@@ -64,7 +78,7 @@ module ApplicationHelper
       campaigns: "M4 6h16v2H4V6zm0 5h16v2H4v-2zm0 5h10v2H4v-2z",
       contacts: "M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 19c0-2.8 2.2-5 5-5s5 2.2 5 5H3zm10 0c0-1.5.6-2.9 1.6-3.9A5 5 0 0 1 21 19h-8z",
       templates: "M6 4h9l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm8 1.5V10h4.5",
-      connection: "M12 8.5A3.5 3.5 0 1 0 12 15.5 3.5 3.5 0 0 0 12 8.5zM4 12h2m12 0h2M12 4v2m0 12v2"
+      connection: "M8 4h8a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm4 14h.01"
     }
     tag.svg(viewBox: "0 0 24 24", class: "h-4 w-4 shrink-0", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "aria-hidden": true) do
       tag.path(d: paths.fetch(name), "stroke-linecap": "round", "stroke-linejoin": "round")

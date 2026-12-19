@@ -10,6 +10,11 @@
 
 <%= turbo_stream_from @campaign %>
 <%= render "shared/errors", record: @campaign %>
+
+<% if @campaign.draft? %>
+  <%= render "shared/campaign_steps", current: 4 %>
+<% end %>
+
 <%= render "campaigns/stats", campaign: @campaign %>
 
 <% if @campaign.template.media_type? %>
@@ -22,8 +27,15 @@
 <% end %>
 
 <% if @campaign.draft? %>
+  <div class="mt-5 rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6">
+    <p class="text-xs font-semibold uppercase tracking-wide text-[#128c4a]">Step 3 · Review</p>
+    <h2 class="mt-2 font-medium">Check the audience before launch</h2>
+    <p class="mt-1 text-sm leading-relaxed text-[#5c6b63]"><%= pluralize(@campaign.total_recipients, "person") %> will receive <%= @campaign.template.name %>. Confirm the numbers below, then launch.</p>
+  </div>
+
   <%= form_with url: launch_campaign_path(@campaign), method: :post, class: "mt-5 rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6" do %>
-    <h2 class="font-medium">Launch</h2>
+    <p class="text-xs font-semibold uppercase tracking-wide text-[#128c4a]">Step 4 · Launch</p>
+    <h2 class="mt-2 font-medium">Launch</h2>
     <p class="mt-1 text-sm leading-relaxed text-[#5c6b63]">Leave the time empty to send now. Sidekiq paces the send so it stays under WhatsApp's throughput.</p>
     <% if current_user.whatsapp_account.demo_mode? %>
       <p class="mt-2 text-sm text-[#6a776f]">Demo rule: numbers ending in 0000 fail delivery. Everyone else is marked delivered a moment later.</p>
