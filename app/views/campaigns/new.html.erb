@@ -1,93 +1,168 @@
-<% content_for :title, "New campaign — #{app_name}" %>
-<% content_for :heading, "New campaign" %>
-<% content_for :subheading, "Choose an approved template, fill the variables, and add the people who asked to hear from you." %>
-
-<ol class="mb-6 grid gap-2 sm:grid-cols-3">
-  <li class="rounded-lg bg-white px-4 py-3 text-sm ring-1 ring-[#e2e8e4]"><span class="font-semibold text-[#128c4a]">1</span> Template</li>
-  <li class="rounded-lg bg-white px-4 py-3 text-sm ring-1 ring-[#e2e8e4]"><span class="font-semibold text-[#128c4a]">2</span> Message values</li>
-  <li class="rounded-lg bg-white px-4 py-3 text-sm ring-1 ring-[#e2e8e4]"><span class="font-semibold text-[#128c4a]">3</span> Audience and opt-in</li>
-</ol>
+<% content_for :title, "Launch campaign — #{app_name}" %>
+<% content_for :heading, "Launch campaign" %>
+<% content_for :subheading, "Choose an approved template, set the audience, review the send, then launch from the campaign page." %>
 
 <% if @approved_templates.empty? %>
   <div class="rounded-xl bg-white px-6 py-12 text-center ring-1 ring-[#e2e8e4]">
     <h2 class="font-semibold text-3xl">No approved template yet</h2>
     <p class="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#5c6b63]">WhatsApp only delivers template campaigns after Meta approves the copy. Submit a template and wait for the green status.</p>
-    <%= link_to "Go to templates", templates_path, class: "#{btn_primary} mt-6" %>
+    <%= link_to "Open template library", templates_path, class: "#{btn_primary} mt-6" %>
   </div>
 <% else %>
+  <% start_step = @campaign.errors.any? ? 2 : 1 %>
   <%= render "shared/errors", record: @campaign %>
 
-  <%= form_with url: new_campaign_path, method: :get, class: "mb-4 rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4]" do %>
-    <p class="text-xs font-semibold uppercase tracking-wide text-[#128c4a]">Step 1</p>
-    <label class="<%= label_class %> mt-2" for="template_id">Approved template</label>
-    <%= select_tag :template_id, options_from_collection_for_select(@approved_templates, :id, :campaign_option_label, @template&.id), class: field_class, onchange: "this.form.requestSubmit()" %>
-    <p class="mt-2 text-xs text-[#6a776f]">Changing the template reloads the variable fields.</p>
-  <% end %>
+  <div data-controller="campaign-wizard" data-campaign-wizard-index-value="<%= start_step %>" data-action="submit->campaign-wizard#submit">
+    <ol class="mb-6 grid gap-2 sm:grid-cols-4" aria-label="Campaign steps">
+      <% campaign_wizard_steps(start_step).each do |number, label, _active| %>
+        <li>
+          <button type="button" class="w-full rounded-lg bg-white px-4 py-3 text-left text-sm ring-1 ring-[#e2e8e4]" data-campaign-wizard-target="indicator" data-step="<%= number %>" data-action="campaign-wizard#jump">
+            <span class="font-semibold text-[#128c4a]"><%= number %></span> <%= label %>
+          </button>
+        </li>
+      <% end %>
+    </ol>
 
-  <%= form_with model: @campaign, multipart: true, class: "space-y-5" do |form| %>
-    <%= form.hidden_field :template_id, value: @template.id %>
-    <div class="rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6">
-      <%= form.label :name, "Campaign name", class: label_class %>
-      <%= form.text_field :name, required: true, class: field_class %>
-    </div>
-
-    <% if @template.media_type? %>
-      <div class="rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6" data-controller="media-field" data-testid="campaign-media"
-        data-media-field-rules-value="<%= MediaRules.client_rules.to_json %>"
-        data-media-field-format-value="<%= @template.header_format %>"
-        data-media-field-required-value="true">
-        <h2 class="font-medium"><%= @template.type_label %> for this campaign <span class="text-[#9f2d2d]" aria-hidden="true">*</span></h2>
-        <p class="mt-1 text-sm text-[#6a776f]">This template sends a <%= @template.header_format.downcase %> above the message. Everyone gets the same file.</p>
-        <div class="mt-4 grid items-start gap-5 sm:grid-cols-[minmax(0,1fr)_200px]">
-          <%= render "shared/media_inputs", record: @campaign, scope: "campaign", attachment: :media, url_attribute: :media_url,
-                hint: "#{MediaRules.rule(@template.header_format)[:accepts]}, up to #{MediaRules.max_size_label(@template.header_format)}. A link must be public https and end in .#{MediaRules.rule(@template.header_format)[:extensions].first}. If the form reloads with an error, choose the file again." %>
-          <div class="rounded-2xl bg-[#e7efe9] p-2" aria-label="Media preview">
-            <div class="rounded-lg bg-white p-1.5 shadow-sm" data-media-field-target="preview" data-testid="campaign-media-preview">
-            </div>
-          </div>
-        </div>
-      </div>
-    <% end %>
-
-    <% if @template.required_parameter_keys.any? %>
+    <div class="campaign-step is-active space-y-5" data-campaign-wizard-target="step" data-step="1">
       <div class="rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6">
-        <h2 class="font-medium">Values for everyone</h2>
-        <p class="mt-1 text-sm text-[#6a776f]">Used when a row in the audience does not supply its own. Prefilled from the template samples.</p>
-        <div class="mt-4 grid gap-4 sm:grid-cols-2">
-          <% @template.required_parameter_keys.each do |key| %>
-            <label class="block text-sm">
-              <%= @template.parameter_label(key) %>
-              <input name="default_parameters[<%= key %>]" value="<%= params.dig(:default_parameters, key).presence || @template.example_values[key] %>" class="<%= field_class %>">
-            </label>
+        <p class="text-xs font-semibold uppercase tracking-wide text-[#128c4a]">Step 1 · Template</p>
+        <h2 class="mt-2 text-lg font-semibold">Choose an approved template</h2>
+        <p class="mt-1 text-sm text-[#6a776f]">Only approved templates can go out. Changing the template reloads the variable fields.</p>
+        <div class="mt-4 grid gap-3 md:grid-cols-2">
+          <% @approved_templates.each do |template| %>
+            <%= link_to new_campaign_path(template_id: template.id), class: "rounded-xl p-4 ring-1 #{template.id == @template.id ? "bg-[#e7f6ee] ring-[#128c4a]" : "bg-[#f7faf8] ring-[#e2e8e4] hover:bg-white"}" do %>
+              <span class="block font-medium"><%= template.name %></span>
+              <span class="mt-1 block text-xs text-[#6a776f]"><%= template.category_name %> · <%= template.type_label %></span>
+              <span class="mt-2 block line-clamp-2 text-sm text-[#3d4a44]"><%= template.body %></span>
+            <% end %>
           <% end %>
         </div>
       </div>
-    <% end %>
+    </div>
 
-    <div class="rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 class="font-medium">Audience</h2>
-        <%= link_to "Download a sample CSV", sample_campaigns_path(template_id: @template.id), class: "text-sm font-medium text-[#128c4a]" %>
+    <%= form_with model: @campaign, multipart: true, class: "space-y-5", id: "campaign-form" do |form| %>
+      <%= form.hidden_field :template_id, value: @template.id %>
+
+      <div class="campaign-step is-active" data-campaign-wizard-target="step" data-step="1">
+        <div class="rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6">
+          <%= form.label :name, "Campaign name", class: label_class %>
+          <%= form.text_field :name, required: true, class: field_class %>
+        </div>
+        <div class="mt-5 flex flex-wrap gap-2">
+          <button type="button" class="<%= btn_primary %>" data-action="campaign-wizard#next">Continue to audience</button>
+          <%= link_to "Cancel", campaigns_path, class: btn_secondary %>
+        </div>
       </div>
-      <p class="mt-1 text-sm leading-relaxed text-[#6a776f]">One phone number per line, with country code. Or a CSV whose first column is <span class="font-medium">phone</span><% if @template.required_parameter_keys.any? %> and whose other columns are <%= @template.required_parameter_keys.join(", ") %><% end %>.</p>
-      <%= text_area_tag :audience_text, params[:audience_text], rows: 6, placeholder: "919830001111\n919830002222", class: "#{field_class} font-mono text-sm" %>
-      <label class="mt-4 block text-sm font-medium text-[#2c3832]">
-        Or upload a CSV
-        <input type="file" name="audience_file" accept=".csv,text/csv" class="mt-2 block w-full text-sm">
-      </label>
-      <label class="mt-4 flex items-start gap-3 text-sm">
-        <input type="checkbox" name="consent_confirmed" value="1" class="mt-1" <%= "checked" if params[:consent_confirmed] == "1" %>>
-        <span>Everyone on this list agreed to receive WhatsApp messages from us</span>
-      </label>
-      <label class="mt-4 block text-sm font-medium text-[#2c3832]">
-        Where did they agree? (for example: checkout form, in store sign-up)
-        <input type="text" name="consent_source_note" value="<%= params[:consent_source_note] %>" class="<%= field_class %>">
-      </label>
-    </div>
 
-    <div class="flex flex-wrap gap-2">
-      <%= form.submit "Save draft", class: btn_primary, data: { turbo_submits_with: "Saving…" } %>
-      <%= link_to "Cancel", campaigns_path, class: btn_secondary %>
-    </div>
-  <% end %>
+      <div class="campaign-step space-y-5" data-campaign-wizard-target="step" data-step="2">
+        <% if @template.media_type? %>
+          <div class="rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6" data-controller="media-field" data-testid="campaign-media"
+            data-media-field-rules-value="<%= MediaRules.client_rules.to_json %>"
+            data-media-field-format-value="<%= @template.header_format %>"
+            data-media-field-required-value="true">
+            <h2 class="font-medium"><%= @template.type_label %> for this campaign <span class="text-[#9f2d2d]" aria-hidden="true">*</span></h2>
+            <p class="mt-1 text-sm text-[#6a776f]">This template sends a <%= @template.header_format.downcase %> above the message. Everyone gets the same file.</p>
+            <div class="mt-4 grid items-start gap-5 sm:grid-cols-[minmax(0,1fr)_200px]">
+              <%= render "shared/media_inputs", record: @campaign, scope: "campaign", attachment: :media, url_attribute: :media_url,
+                    hint: "#{MediaRules.rule(@template.header_format)[:accepts]}, up to #{MediaRules.max_size_label(@template.header_format)}. A link must be public https and end in .#{MediaRules.rule(@template.header_format)[:extensions].first}. If the form reloads with an error, choose the file again." %>
+              <div class="rounded-2xl bg-[#e7efe9] p-2" aria-label="Media preview">
+                <div class="rounded-lg bg-white p-1.5 shadow-sm" data-media-field-target="preview" data-testid="campaign-media-preview">
+                </div>
+              </div>
+            </div>
+          </div>
+        <% end %>
+
+        <% if @template.required_parameter_keys.any? %>
+          <div class="rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6">
+            <h2 class="font-medium">Values for everyone</h2>
+            <p class="mt-1 text-sm text-[#6a776f]">Used when a row in the audience does not supply its own. Prefilled from the template samples.</p>
+            <div class="mt-4 grid gap-4 sm:grid-cols-2">
+              <% @template.required_parameter_keys.each do |key| %>
+                <label class="block text-sm">
+                  <%= @template.parameter_label(key) %>
+                  <input name="default_parameters[<%= key %>]" value="<%= params.dig(:default_parameters, key).presence || @template.example_values[key] %>" class="<%= field_class %>">
+                </label>
+              <% end %>
+            </div>
+          </div>
+        <% end %>
+
+        <div class="rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wide text-[#128c4a]">Step 2 · Audience</p>
+              <h2 class="mt-2 font-medium">Set the audience</h2>
+            </div>
+            <%= link_to "Download a sample CSV", sample_campaigns_path(template_id: @template.id), class: "text-sm font-medium text-[#128c4a]" %>
+          </div>
+          <p class="mt-1 text-sm leading-relaxed text-[#6a776f]">One phone number per line, with country code. Or a CSV whose first column is <span class="font-medium">phone</span><% if @template.required_parameter_keys.any? %> and whose other columns are <%= @template.required_parameter_keys.join(", ") %><% end %>.</p>
+          <%= text_area_tag :audience_text, params[:audience_text], rows: 6, placeholder: "919830001111\n919830002222", class: "#{field_class} font-mono text-sm" %>
+          <label class="mt-4 block text-sm font-medium text-[#2c3832]">
+            Or upload a CSV
+            <input type="file" name="audience_file" accept=".csv,text/csv" class="mt-2 block w-full text-sm">
+          </label>
+          <label class="mt-4 flex items-start gap-3 text-sm">
+            <input type="checkbox" name="consent_confirmed" value="1" class="mt-1" required <%= "checked" if params[:consent_confirmed] == "1" %>>
+            <span>Everyone on this list agreed to receive WhatsApp messages from us</span>
+          </label>
+          <label class="mt-4 block text-sm font-medium text-[#2c3832]">
+            Where did they agree? (for example: checkout form, in store sign-up)
+            <input type="text" name="consent_source_note" value="<%= params[:consent_source_note] %>" class="<%= field_class %>" required>
+          </label>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="<%= btn_secondary %>" data-action="campaign-wizard#back">Back</button>
+          <button type="button" class="<%= btn_primary %>" data-action="campaign-wizard#next">Continue to review</button>
+        </div>
+      </div>
+
+      <div class="campaign-step space-y-5" data-campaign-wizard-target="step" data-step="3">
+        <div class="rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6">
+          <p class="text-xs font-semibold uppercase tracking-wide text-[#128c4a]">Step 3 · Review</p>
+          <h2 class="mt-2 text-lg font-semibold">Review this campaign</h2>
+          <p class="mt-1 text-sm text-[#6a776f]">Saving keeps it as a draft. Launch happens on the next screen, after you check the recipient list.</p>
+          <dl class="mt-5 grid gap-4 sm:grid-cols-2">
+            <div>
+              <dt class="text-xs uppercase tracking-wide text-[#6a776f]">Campaign</dt>
+              <dd class="mt-1 font-medium" data-campaign-wizard-target="reviewName"><%= @campaign.name %></dd>
+            </div>
+            <div>
+              <dt class="text-xs uppercase tracking-wide text-[#6a776f]">Template</dt>
+              <dd class="mt-1 font-medium" data-campaign-wizard-target="reviewTemplate"><%= @template.name %></dd>
+            </div>
+            <div>
+              <dt class="text-xs uppercase tracking-wide text-[#6a776f]">Audience</dt>
+              <dd class="mt-1 font-medium" data-campaign-wizard-target="reviewAudience">Not set yet</dd>
+            </div>
+            <div>
+              <dt class="text-xs uppercase tracking-wide text-[#6a776f]">Opt-in</dt>
+              <dd class="mt-1 font-medium" data-campaign-wizard-target="reviewConsent">Not confirmed</dd>
+            </div>
+            <div>
+              <dt class="text-xs uppercase tracking-wide text-[#6a776f]">Where they agreed</dt>
+              <dd class="mt-1 font-medium" data-campaign-wizard-target="reviewNote">—</dd>
+            </div>
+            <% if @template.media_type? %>
+              <div>
+                <dt class="text-xs uppercase tracking-wide text-[#6a776f]">Media</dt>
+                <dd class="mt-1 font-medium" data-campaign-wizard-target="reviewMedia">No media</dd>
+              </div>
+            <% end %>
+          </dl>
+        </div>
+
+        <div class="rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6">
+          <p class="text-xs font-semibold uppercase tracking-wide text-[#128c4a]">Step 4 · Launch</p>
+          <p class="mt-2 text-sm leading-relaxed text-[#5c6b63]">After you save, the campaign page shows every recipient. Launch now or schedule from there.</p>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="<%= btn_secondary %>" data-action="campaign-wizard#back">Back</button>
+          <%= form.submit "Save draft", class: btn_primary, data: { turbo_submits_with: "Saving…" } %>
+        </div>
+      </div>
+    <% end %>
+  </div>
 <% end %>

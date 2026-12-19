@@ -1,7 +1,7 @@
 <% content_for :title, "Sign in — #{app_name}" %>
 <% content_for :unframed, "true" %>
 
-<%= render layout: "shared/auth_frame", locals: { title: "Sign in", lede: "Pick up the desk where you left the last template." } do %>
+<%= render layout: "shared/auth_frame", locals: { title: "Sign in", lede: "Open the workspace and continue from WhatsApp, contacts, or campaigns." } do %>
   <%= form_for(resource, as: resource_name, url: session_path(resource_name)) do |f| %>
     <div class="space-y-4">
       <%= f.label :email, class: label_class %>
@@ -20,5 +20,5 @@
   <div class="mt-6 text-sm text-[#5c6b63]">
     <%= render "devise/shared/links" %>
   </div>
-  <p class="mt-6 rounded-2xl bg-white px-4 py-3 text-sm text-[#5c6b63] ring-1 ring-[#e2e8e4]">Demo desk · demo@marquee.test · password123</p>
+  <p class="mt-6 rounded-2xl bg-white px-4 py-3 text-sm text-[#5c6b63] ring-1 ring-[#e2e8e4]">Demo login · demo@marquee.test · password123</p>
 <% end %>

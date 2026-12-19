@@ -1,11 +1,26 @@
 <% content_for :title, "Campaigns — #{app_name}" %>
 <% content_for :heading, "Campaigns" %>
-<% content_for :subheading, "Broadcast one approved template to a list of people who opted in." %>
+<% content_for :subheading, "Broadcast an approved template to people who opted in. New campaigns follow Template, Audience, Review, Launch." %>
 <% content_for :actions do %>
-  <%= link_to "New campaign", new_campaign_path, class: btn_primary %>
+  <%= link_to "Launch campaign", new_campaign_path, class: btn_primary %>
 <% end %>
 
 <% if @campaigns.any? %>
+  <div class="mb-5 grid gap-3 sm:grid-cols-3">
+    <div class="rounded-xl bg-white px-4 py-4 ring-1 ring-[#e2e8e4]">
+      <p class="text-xs font-medium uppercase tracking-wide text-[#6a776f]">Drafts</p>
+      <p class="mt-2 text-2xl font-semibold"><%= @campaigns.count(&:draft?) %></p>
+    </div>
+    <div class="rounded-xl bg-white px-4 py-4 ring-1 ring-[#e2e8e4]">
+      <p class="text-xs font-medium uppercase tracking-wide text-[#6a776f]">Live or scheduled</p>
+      <p class="mt-2 text-2xl font-semibold"><%= @campaigns.count { |campaign| campaign.running? || campaign.scheduled? } %></p>
+    </div>
+    <div class="rounded-xl bg-white px-4 py-4 ring-1 ring-[#e2e8e4]">
+      <p class="text-xs font-medium uppercase tracking-wide text-[#6a776f]">Completed</p>
+      <p class="mt-2 text-2xl font-semibold"><%= @campaigns.count { |campaign| campaign.status == "completed" } %></p>
+    </div>
+  </div>
+
   <div class="overflow-hidden rounded-xl bg-white ring-1 ring-[#e2e8e4]">
     <div class="hidden grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_120px_120px] gap-3 border-b border-[#e2e8e4] px-5 py-3 text-xs font-medium uppercase tracking-wide text-[#6a776f] sm:grid">
       <span>Campaign</span>
@@ -25,7 +40,6 @@
 <% else %>
   <div class="rounded-xl bg-white px-6 py-12 text-center ring-1 ring-[#e2e8e4]">
     <h2 class="text-xl font-semibold">No campaigns yet</h2>
-    <p class="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#5c6b63]">You need an approved template before a campaign can go out. Draft one, submit it, and come back when the status says approved.</p>
-    <%= link_to "See templates", templates_path, class: "#{btn_primary} mt-6" %>
+    <p class="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#5c6b63]">Connect WhatsApp, check Contacts, then launch an approved template to people who opted in.</p>
   </div>
 <% end %>

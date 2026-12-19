@@ -1,6 +1,6 @@
-<% content_for :title, "Connection — #{app_name}" %>
-<% content_for :heading, "Connection" %>
-<% content_for :subheading, "Demo mode lets you rehearse the whole desk. A live desk connects through Embedded Signup." %>
+<% content_for :title, "WhatsApp — #{app_name}" %>
+<% content_for :heading, "WhatsApp" %>
+<% content_for :subheading, "Connect the WhatsApp Business number this workspace sends from. Demo mode lets you rehearse first." %>
 
 <%= render "shared/errors", record: @account %>
 
@@ -22,7 +22,7 @@
         </div>
 
         <div class="rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6">
-          <h2 class="font-medium">Demo desk details</h2>
+          <h2 class="font-medium">Demo workspace details</h2>
           <p class="mt-1 text-sm text-[#6a776f]">Optional while demo mode is on. These values stay inside <%= app_name %> and are not sent to Meta.</p>
           <div class="mt-4 space-y-4">
             <%= form.label :waba_id, "WhatsApp Business account ID", class: label_class %>
@@ -43,7 +43,7 @@
           <%= check_box_tag "demo_mode_status", "1", false, disabled: true, class: "mt-1" %>
           <span>
             <span class="font-medium">Demo mode is off</span>
-            <span class="mt-1 block text-sm leading-relaxed text-[#5c6b63]">This desk sends through your connected WhatsApp account. Disconnect to return to demo mode.</span>
+            <span class="mt-1 block text-sm leading-relaxed text-[#5c6b63]">This workspace sends through your connected WhatsApp account. Disconnect to return to demo mode.</span>
           </span>
         </label>
       </div>

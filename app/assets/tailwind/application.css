@@ -19,3 +19,7 @@
 body {
   font-family: var(--font-sans);
 }
+
+[data-campaign-wizard-ready="true"] [data-campaign-wizard-target="step"]:not(.is-active) {
+  display: none;
+}

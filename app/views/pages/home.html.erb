@@ -6,7 +6,7 @@
     <p class="text-2xl font-semibold text-[#12352a]"><%= app_name %></p>
     <div class="flex items-center gap-2">
       <%= link_to "Sign in", new_user_session_path, class: btn_secondary %>
-      <%= link_to "Open a desk", new_user_registration_path, class: btn_primary %>
+      <%= link_to "Create a workspace", new_user_registration_path, class: btn_primary %>
     </div>
   </header>
 
@@ -14,12 +14,12 @@
     <div>
       <p class="text-sm font-semibold uppercase tracking-[0.16em] text-[#128c4a]">WhatsApp Business workspace</p>
       <h1 class="mt-4 max-w-xl text-4xl font-semibold leading-[1.1] tracking-tight text-[#12352a] sm:text-5xl">Get the template approved. Then send the campaign.</h1>
-      <p class="mt-6 max-w-xl text-lg leading-relaxed text-[#3d4a44]"><%= app_name %> is where a business drafts a WhatsApp template, submits it to Meta, and — once it is approved — sends it to customers who opted in.</p>
+      <p class="mt-6 max-w-xl text-lg leading-relaxed text-[#3d4a44]"><%= app_name %> is a WhatsApp marketing workspace: connect a number, keep the audience, launch an approved campaign, then read replies in Live Chat.</p>
       <div class="mt-8 flex flex-wrap gap-3">
-        <%= link_to "Start with a template", new_user_registration_path, class: btn_primary %>
-        <%= link_to "Use the demo desk", new_user_session_path, class: btn_secondary %>
+        <%= link_to "Create a workspace", new_user_registration_path, class: btn_primary %>
+        <%= link_to "Use the demo workspace", new_user_session_path, class: btn_secondary %>
       </div>
-      <p class="mt-4 text-sm text-[#6a776f]">Demo desk: demo@marquee.test · password123</p>
+      <p class="mt-4 text-sm text-[#6a776f]">Demo login: demo@marquee.test · password123</p>
     </div>
 
     <%= render "shared/phone",
@@ -31,21 +31,26 @@
   </section>
 
   <section class="border-t border-[#e2e8e4] bg-white">
-    <div class="mx-auto grid max-w-6xl gap-8 px-5 py-14 md:grid-cols-3">
+    <div class="mx-auto grid max-w-6xl gap-8 px-5 py-14 md:grid-cols-4">
       <article>
         <p class="text-sm font-semibold text-[#128c4a]">01</p>
-        <h2 class="mt-3 text-lg font-semibold">Write the template</h2>
-        <p class="mt-2 text-sm leading-relaxed text-[#5c6b63]">Header, body, footer, and up to three buttons. Variables look like {{1}}. Meta will not approve a message that starts or ends with one.</p>
+        <h2 class="mt-3 text-lg font-semibold">Connect WhatsApp</h2>
+        <p class="mt-2 text-sm leading-relaxed text-[#5c6b63]">Start in demo mode, or connect a WhatsApp Business account when you are ready to send for real.</p>
       </article>
       <article>
         <p class="text-sm font-semibold text-[#128c4a]">02</p>
-        <h2 class="mt-3 text-lg font-semibold">Wait for Meta</h2>
-        <p class="mt-2 text-sm leading-relaxed text-[#5c6b63]">Marketing, utility, and authentication templates are reviewed. <%= app_name %> listens for the status webhook and moves the card when Meta decides.</p>
+        <h2 class="mt-3 text-lg font-semibold">Build the audience</h2>
+        <p class="mt-2 text-sm leading-relaxed text-[#5c6b63]">Contacts lists opted-in numbers, campaign lists, and people who already replied.</p>
       </article>
       <article>
         <p class="text-sm font-semibold text-[#128c4a]">03</p>
-        <h2 class="mt-3 text-lg font-semibold">Launch the campaign</h2>
-        <p class="mt-2 text-sm leading-relaxed text-[#5c6b63]">Pick an approved template, paste numbers or a CSV, and Sidekiq sends them through the Cloud API under the throughput limit.</p>
+        <h2 class="mt-3 text-lg font-semibold">Launch a campaign</h2>
+        <p class="mt-2 text-sm leading-relaxed text-[#5c6b63]">Choose an approved template, set the audience, review, then launch.</p>
+      </article>
+      <article>
+        <p class="text-sm font-semibold text-[#128c4a]">04</p>
+        <h2 class="mt-3 text-lg font-semibold">Read Live Chat</h2>
+        <p class="mt-2 text-sm leading-relaxed text-[#5c6b63]">Inbound replies land in the inbox, including STOP and START.</p>
       </article>
     </div>
   </section>

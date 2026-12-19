@@ -2,9 +2,9 @@
 <% if contacts_view %>
   <% content_for :title, "Contacts — #{app_name}" %>
   <% content_for :heading, "Contacts" %>
-  <% content_for :subheading, "Numbers that opted in, replied, or appeared on a campaign list. This workspace does not add a separate contacts database." %>
+  <% content_for :subheading, "Your audience directory. Numbers come from opt-ins, campaign lists, and inbound replies already stored on this workspace." %>
   <% content_for :actions do %>
-    <%= link_to "New campaign", new_campaign_path, class: btn_primary %>
+    <%= link_to "Launch campaign", new_campaign_path, class: btn_primary %>
   <% end %>
 
   <% directory = workspace_contacts %>
@@ -12,63 +12,97 @@
     <div class="rounded-xl bg-white px-6 py-12 text-center ring-1 ring-[#e2e8e4]">
       <h2 class="text-xl font-semibold">No contacts yet</h2>
       <p class="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#5c6b63]">Launch a campaign with an opted-in list, or wait for a customer reply. Those numbers will show up here.</p>
-      <%= link_to "Create a campaign", new_campaign_path, class: "#{btn_primary} mt-6" %>
     </div>
   <% else %>
-    <div class="overflow-x-auto rounded-xl bg-white ring-1 ring-[#e2e8e4]">
-      <table class="min-w-full text-left text-sm">
-        <thead class="text-xs uppercase tracking-wide text-[#6a776f]">
-          <tr>
-            <th class="px-4 py-3 font-medium">Phone</th>
-            <th class="px-4 py-3 font-medium">Source</th>
-            <th class="px-4 py-3 font-medium">Status</th>
-            <th class="hidden px-4 py-3 font-medium sm:table-cell">Noted</th>
-          </tr>
-        </thead>
-        <tbody>
-          <% directory[:consents].each do |consent| %>
-            <tr class="border-t border-[#e8eeea]">
-              <td class="px-4 py-3 font-medium"><%= consent.phone_number %></td>
-              <td class="px-4 py-3 text-[#5c6b63]"><%= consent.source.humanize %></td>
-              <td class="px-4 py-3"><span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium <%= consent.active? ? "bg-[#e5f6ec] text-[#0f7a3e]" : "bg-[#fde8e4] text-[#9f2d2d]" %>"><%= consent.active? ? "Opted in" : "Opted out" %></span></td>
-              <td class="hidden px-4 py-3 text-[#5c6b63] sm:table-cell"><%= stamp(consent.consented_at) %></td>
-            </tr>
-          <% end %>
-          <% directory[:extras].each do |phone| %>
-            <tr class="border-t border-[#e8eeea]">
-              <td class="px-4 py-3 font-medium"><%= phone %></td>
-              <td class="px-4 py-3 text-[#5c6b63]">Campaign or reply</td>
-              <td class="px-4 py-3"><span class="inline-flex items-center rounded-full bg-[#eef2f0] px-2.5 py-1 text-xs font-medium text-[#4d5b54]">Seen</span></td>
-              <td class="hidden px-4 py-3 text-[#5c6b63] sm:table-cell">—</td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
+    <div data-controller="directory">
+      <div class="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="rounded-lg bg-[#128c4a] px-3 py-1.5 text-sm text-white" data-directory-target="filter" data-filter="all" data-action="directory#choose" aria-pressed="true">All</button>
+          <button type="button" class="rounded-lg bg-white px-3 py-1.5 text-sm ring-1 ring-[#d7e0db]" data-directory-target="filter" data-filter="opted_in" data-action="directory#choose" aria-pressed="false">Opted in</button>
+          <button type="button" class="rounded-lg bg-white px-3 py-1.5 text-sm ring-1 ring-[#d7e0db]" data-directory-target="filter" data-filter="opted_out" data-action="directory#choose" aria-pressed="false">Opted out</button>
+          <button type="button" class="rounded-lg bg-white px-3 py-1.5 text-sm ring-1 ring-[#d7e0db]" data-directory-target="filter" data-filter="seen" data-action="directory#choose" aria-pressed="false">Seen</button>
+        </div>
+        <input type="search" placeholder="Search phone or source" class="w-full rounded-lg border border-[#d7e0db] bg-white px-4 py-2 text-sm lg:w-72" data-directory-target="query" data-action="input->directory#apply">
+      </div>
+
+      <div class="mb-4 grid gap-3 sm:grid-cols-3">
+        <div class="rounded-xl bg-white px-4 py-4 ring-1 ring-[#e2e8e4]">
+          <p class="text-xs font-medium uppercase tracking-wide text-[#6a776f]">Opted in</p>
+          <p class="mt-2 text-2xl font-semibold"><%= directory[:consents].count(&:active?) %></p>
+        </div>
+        <div class="rounded-xl bg-white px-4 py-4 ring-1 ring-[#e2e8e4]">
+          <p class="text-xs font-medium uppercase tracking-wide text-[#6a776f]">Opted out</p>
+          <p class="mt-2 text-2xl font-semibold"><%= directory[:consents].count { |consent| !consent.active? } %></p>
+        </div>
+        <div class="rounded-xl bg-white px-4 py-4 ring-1 ring-[#e2e8e4]">
+          <p class="text-xs font-medium uppercase tracking-wide text-[#6a776f]">Seen on campaigns or replies</p>
+          <p class="mt-2 text-2xl font-semibold"><%= directory[:extras].size %></p>
+        </div>
+      </div>
+
+      <div class="grid gap-3 md:grid-cols-2">
+        <% directory[:consents].each do |consent| %>
+          <article class="flex items-start gap-3 rounded-xl bg-white p-4 ring-1 ring-[#e2e8e4]" data-directory-target="row" data-phone="<%= consent.phone_number %>" data-source="<%= consent.source.humanize %>" data-status="<%= consent.active? ? "opted_in" : "opted_out" %>">
+            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#e7f6ee] text-sm font-semibold text-[#0e733c]"><%= contact_initials(consent.phone_number) %></span>
+            <span class="min-w-0">
+              <span class="block font-medium"><%= consent.phone_number %></span>
+              <span class="mt-1 block text-sm text-[#5c6b63]"><%= consent.source.humanize %> · <%= stamp(consent.consented_at) %></span>
+              <span class="mt-2 inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium <%= consent.active? ? "bg-[#e5f6ec] text-[#0f7a3e]" : "bg-[#fde8e4] text-[#9f2d2d]" %>"><%= consent.active? ? "Opted in" : "Opted out" %></span>
+            </span>
+          </article>
+        <% end %>
+        <% directory[:extras].each do |phone| %>
+          <article class="flex items-start gap-3 rounded-xl bg-white p-4 ring-1 ring-[#e2e8e4]" data-directory-target="row" data-phone="<%= phone %>" data-source="Campaign or reply" data-status="seen">
+            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#eef2f0] text-sm font-semibold text-[#4d5b54]"><%= contact_initials(phone) %></span>
+            <span class="min-w-0">
+              <span class="block font-medium"><%= phone %></span>
+              <span class="mt-1 block text-sm text-[#5c6b63]">Campaign or reply</span>
+              <span class="mt-2 inline-flex items-center rounded-full bg-[#eef2f0] px-2.5 py-1 text-xs font-medium text-[#4d5b54]">Seen</span>
+            </span>
+          </article>
+        <% end %>
+      </div>
+      <p class="mt-4 hidden text-sm text-[#5c6b63]" data-directory-target="empty">No contacts match that search.</p>
     </div>
   <% end %>
 <% else %>
   <% content_for :title, "Live Chat — #{app_name}" %>
   <% content_for :heading, "Live Chat" %>
-  <% content_for :subheading, "Inbound WhatsApp replies, grouped by number. This workspace records replies; it does not send free-form messages from chat." %>
+  <% content_for :subheading, "A conversation inbox of inbound WhatsApp replies. This workspace records replies; it does not send free-form messages from chat." %>
 
-  <% if @messages.empty? %>
-    <p class="text-sm text-[#5c6b63]">No replies yet.</p>
-  <% else %>
-    <% conversations = @messages.group_by(&:from_number) %>
-    <% selected = conversations.keys.first %>
-    <div class="grid min-h-[560px] overflow-hidden rounded-xl bg-white ring-1 ring-[#e2e8e4] lg:grid-cols-[280px_minmax(0,1fr)]" data-controller="chat">
-      <aside class="border-b border-[#e2e8e4] lg:border-b-0 lg:border-r">
-        <div class="border-b border-[#e2e8e4] px-4 py-3 text-sm font-semibold">Conversations</div>
-        <div class="max-h-[520px] overflow-y-auto">
+  <% conversations = @messages.group_by(&:from_number) %>
+  <% selected = conversations.keys.first %>
+  <div class="grid min-h-[560px] overflow-hidden rounded-xl bg-white ring-1 ring-[#e2e8e4] lg:grid-cols-[300px_minmax(0,1fr)]" data-controller="chat">
+    <aside class="border-b border-[#e2e8e4] lg:border-b-0 lg:border-r">
+      <div class="border-b border-[#e2e8e4] px-4 py-3">
+        <p class="text-sm font-semibold">Conversations</p>
+        <% if conversations.any? %>
+          <input type="search" placeholder="Search number or reply" class="mt-3 w-full rounded-lg border border-[#d7e0db] bg-white px-3 py-2 text-sm" data-chat-target="query" data-action="input->chat#filter">
+        <% end %>
+      </div>
+      <div class="max-h-[520px] overflow-y-auto">
+        <% if conversations.empty? %>
+          <p class="px-4 py-6 text-sm text-[#5c6b63]">No replies yet.</p>
+        <% else %>
           <% conversations.each do |number, messages| %>
-            <button type="button" class="flex w-full flex-col items-start gap-1 border-b border-[#eef2f0] px-4 py-3 text-left <%= "bg-[#e7f6ee]" if number == selected %>" data-chat-target="thread" data-number="<%= number %>" data-action="chat#select" aria-current="<%= number == selected %>">
-              <span class="text-sm font-medium"><%= number %></span>
-              <span class="line-clamp-1 text-xs text-[#6a776f]"><%= messages.first.body %></span>
+            <button type="button" class="flex w-full items-start gap-3 border-b border-[#eef2f0] px-4 py-3 text-left <%= "bg-[#e7f6ee]" if number == selected %>" data-chat-target="thread" data-number="<%= number %>" data-preview="<%= messages.first.body %>" data-action="chat#select" aria-current="<%= number == selected %>">
+              <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#e7f6ee] text-xs font-semibold text-[#0e733c]"><%= contact_initials(number) %></span>
+              <span class="min-w-0">
+                <span class="block text-sm font-medium"><%= number %></span>
+                <span class="mt-1 line-clamp-1 text-xs text-[#6a776f]"><%= messages.first.body %></span>
+              </span>
             </button>
           <% end %>
+        <% end %>
+      </div>
+    </aside>
+    <section class="flex min-h-[420px] flex-col bg-[#eef3f0]">
+      <% if conversations.empty? %>
+        <div class="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
+          <p class="text-base font-semibold text-[#12352a]">Select a conversation</p>
+          <p class="mt-2 max-w-sm text-sm leading-relaxed text-[#5c6b63]">When a customer replies, the thread opens here. STOP and START stay visible so opt-outs can be honored.</p>
         </div>
-      </aside>
-      <section class="flex min-h-[420px] flex-col bg-[#eef3f0]">
+      <% else %>
         <% conversations.each do |number, messages| %>
           <div class="flex h-full flex-col <%= "hidden" unless number == selected %>" data-chat-target="pane" data-number="<%= number %>">
             <div class="border-b border-[#d7e0db] bg-[#075e54] px-4 py-3 text-white">
@@ -86,7 +120,7 @@
             <p class="border-t border-[#d7e0db] bg-white px-4 py-3 text-xs leading-relaxed text-[#5c6b63]">Replies are stored so STOP and START can be honored. Free-form chat sending is not available in this workspace.</p>
           </div>
         <% end %>
-      </section>
-    </div>
-  <% end %>
+      <% end %>
+    </section>
+  </div>
 <% end %>
