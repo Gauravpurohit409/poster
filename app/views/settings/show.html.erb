@@ -1,0 +1,65 @@
+<% content_for :title, "Connection — #{app_name}" %>
+<% content_for :heading, "Connection" %>
+<% content_for :subheading, "Demo mode lets you rehearse the whole desk. A live desk connects through Embedded Signup." %>
+
+<%= render "shared/errors", record: @account %>
+
+<div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+  <div class="space-y-5">
+    <%= render "connection_status", account: @account %>
+
+    <% if @account.demo_mode? %>
+      <%= form_with model: @account, url: settings_path, method: :patch, class: "space-y-5" do |form| %>
+        <div class="rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6">
+          <label class="flex items-start gap-3">
+            <%= form.check_box :demo_mode, class: "mt-1", disabled: true, checked: true %>
+            <span>
+              <span class="font-medium">Demo mode</span>
+              <span class="mt-1 block text-sm leading-relaxed text-[#5c6b63]">Approvals and delivery are simulated. A template whose body mentions “legal action” is rejected. Phone numbers ending in 0000 fail delivery. Nothing is sent to WhatsApp.</span>
+              <span class="mt-2 block text-sm leading-relaxed text-[#5c6b63]">This turns off when you connect with Meta above; it cannot be unticked by hand.</span>
+            </span>
+          </label>
+        </div>
+
+        <div class="rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6">
+          <h2 class="font-medium">Demo desk details</h2>
+          <p class="mt-1 text-sm text-[#6a776f]">Optional while demo mode is on. These values stay inside <%= app_name %> and are not sent to Meta.</p>
+          <div class="mt-4 space-y-4">
+            <%= form.label :waba_id, "WhatsApp Business account ID", class: label_class %>
+            <%= form.text_field :waba_id, class: field_class, autocomplete: "off" %>
+            <%= form.label :phone_number_id, "Phone number ID", class: "#{label_class} mt-3" %>
+            <%= form.text_field :phone_number_id, class: field_class, autocomplete: "off" %>
+            <%= form.label :display_phone, "Number customers see", class: "#{label_class} mt-3" %>
+            <%= form.text_field :display_phone, class: field_class, placeholder: "+91 33 4000 2210" %>
+            <%= form.label :access_token, "System user token", class: "#{label_class} mt-3" %>
+            <%= form.password_field :access_token, class: field_class, autocomplete: "new-password", placeholder: @account.access_token.present? ? "Saved — leave blank to keep it" : "Paste the token" %>
+          </div>
+        </div>
+        <%= form.submit "Save connection", class: btn_primary, data: { turbo_submits_with: "Saving…" } %>
+      <% end %>
+    <% else %>
+      <div class="rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6">
+        <label class="flex items-start gap-3">
+          <%= check_box_tag "demo_mode_status", "1", false, disabled: true, class: "mt-1" %>
+          <span>
+            <span class="font-medium">Demo mode is off</span>
+            <span class="mt-1 block text-sm leading-relaxed text-[#5c6b63]">This desk sends through your connected WhatsApp account. Disconnect to return to demo mode.</span>
+          </span>
+        </label>
+      </div>
+    <% end %>
+  </div>
+
+  <aside class="space-y-4">
+    <div class="rounded-xl bg-[#12352a] p-5 text-[#f3f6f4]">
+      <h2 class="font-semibold text-2xl">Webhook</h2>
+      <p class="mt-2 text-sm leading-relaxed text-[#c5d9cc]">Point the Meta app at this URL. Subscribe to messages, message_template_status_update, and account_update. The verify value is the META_VERIFY_TOKEN environment variable.</p>
+      <div class="mt-4" data-controller="clipboard">
+        <label class="text-xs uppercase tracking-wide text-[#8aa396]">Callback URL</label>
+        <input data-clipboard-target="source" readonly value="<%= webhooks_meta_url %>" class="mt-1 w-full rounded-xl bg-white/10 px-3 py-2 text-sm text-white">
+        <button type="button" class="mt-2 text-sm font-medium text-white" data-action="clipboard#copy" data-clipboard-target="label">Copy URL</button>
+      </div>
+    </div>
+    <p class="text-xs leading-relaxed text-[#6a776f]">Set META_APP_SECRET in the environment so <%= app_name %> can check the X-Hub-Signature-256 header. Without it, signature checks are skipped outside production.</p>
+  </aside>
+</div>

@@ -1,0 +1,21 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+@import "tailwindcss";
+
+@source "../../views/**/*.erb";
+@source "../../helpers/**/*.rb";
+@source "../../javascript/**/*.js";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --color-brand: #128c4a;
+  --color-brand-dark: #0e733c;
+  --color-ink: #1b2420;
+  --color-muted: #5c6b63;
+  --color-line: #e2e8e4;
+  --color-canvas: #f3f6f4;
+}
+
+body {
+  font-family: var(--font-sans);
+}
