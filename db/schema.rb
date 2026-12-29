@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_07_120000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_29_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -98,6 +98,16 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_07_120000) do
     t.datetime "updated_at", null: false
     t.index ["user_id", "phone_number"], name: "index_consents_on_user_id_and_phone_number", unique: true
     t.index ["user_id"], name: "index_consents_on_user_id"
+  end
+
+  create_table "contacts", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "phone_number", null: false
+    t.string "name"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "phone_number"], name: "index_contacts_on_user_id_and_phone_number", unique: true
+    t.index ["user_id"], name: "index_contacts_on_user_id"
   end
 
   create_table "data_deletion_requests", force: :cascade do |t|
@@ -224,6 +234,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_07_120000) do
   add_foreign_key "campaigns", "templates", column: "variant_template_id"
   add_foreign_key "campaigns", "users"
   add_foreign_key "consents", "users"
+  add_foreign_key "contacts", "users"
   add_foreign_key "inbound_messages", "whatsapp_accounts"
   add_foreign_key "marketing_suppressions", "users"
   add_foreign_key "templates", "users"

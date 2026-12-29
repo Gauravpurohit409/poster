@@ -6,6 +6,7 @@ The signed-in workspace follows that order: Home, WhatsApp, Contacts, Templates,
 
 ## What you can do
 
+- Add a contact by hand from the Contacts page. A phone number with a country code is required, and a name is optional. The number stays on the signed-in workspace.
 - Draft a template with a header, body, footer, and up to three buttons, and watch a phone preview while you type.
 - Choose a template type: text, image, video, or document. Media types add a sample header file (an upload or a public link) and the preview shows it above the body. Location, carousel, and limited time offer are shown but not available yet. The type list follows the category, per Meta's rules (`TemplateTypeRules`): authentication templates are text only with no header or media, utility allows text, image, video, document, and location, and marketing also allows carousel and limited time offer.
 - Submit it for review. In demo mode the decision comes back in a few seconds. In live mode Meta reviews it and the status webhook updates the workspace.

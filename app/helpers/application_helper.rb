@@ -47,7 +47,7 @@ module ApplicationHelper
     elsif path == inbox_path
       request.path == inbox_path && params[:view] != "contacts"
     elsif path == contacts_inbox_path
-      request.path == inbox_path && params[:view] == "contacts"
+      (request.path == inbox_path && params[:view] == "contacts") || request.path.start_with?("/contacts")
     else
       request.path == path || request.path.start_with?("#{path}/")
     end
@@ -57,7 +57,10 @@ module ApplicationHelper
     inbox_path(view: "contacts")
   end
 
-  def contact_initials(phone)
+  def contact_initials(phone, name = nil)
+    letters = name.to_s.strip.split(/\s+/).filter_map { |part| part[0] }.join.first(2)
+    return letters.upcase if letters.present?
+
     digits = phone.to_s.gsub(/\D/, "")
     digits.last(2).presence || "#"
   end
@@ -86,14 +89,22 @@ module ApplicationHelper
   end
 
   def workspace_contacts
+    contacts = current_user.contacts.order(:name, :phone_number).to_a
     consents = current_user.consents.order(consented_at: :desc).to_a
     inbound_numbers = current_user.inbound_messages.distinct.pluck(:from_number)
     recipient_numbers = CampaignRecipient.joins(:campaign).where(campaigns: { user_id: current_user.id }).distinct.pluck(:phone_number)
 
-    known = consents.map(&:phone_number)
+    contact_numbers = contacts.map(&:phone_number)
+    remaining_consents = consents.reject { |consent| contact_numbers.include?(consent.phone_number) }
+    known = contact_numbers + remaining_consents.map(&:phone_number)
     extras = (inbound_numbers + recipient_numbers).uniq - known
 
-    { consents: consents, extras: extras.sort }
+    {
+      contacts: contacts,
+      consents: remaining_consents,
+      extras: extras.sort,
+      consents_by_phone: consents.index_by(&:phone_number)
+    }
   end
 
   def status_pill(status)

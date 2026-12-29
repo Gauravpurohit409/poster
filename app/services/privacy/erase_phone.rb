@@ -9,6 +9,7 @@ module Privacy
       consent = Consent.find_by(user: user, phone_number: number)
       MarketingSuppression.record!(user: user, phone_number: number) if consent&.revoked_at.present?
       consent&.destroy!
+      Contact.where(user: user, phone_number: number).delete_all
 
       CampaignRecipient.joins(:campaign).where(campaigns: { user_id: user.id }, phone_number: number).delete_all
 
