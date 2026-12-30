@@ -1,0 +1,26 @@
+<% series = results.daily_series %>
+<% if series.any? && campaign.started_at.present? %>
+  <% peak = [ series.flat_map { |_date, counts| counts.values }.max, 1 ].max %>
+  <section class="mt-5 rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6" data-testid="campaign-daily-chart">
+    <h2 class="font-medium">Messages per day</h2>
+    <p class="mt-1 text-sm text-[#5c6b63]">Enqueued, sent, delivered, read, and failed counts for each day of this campaign.</p>
+    <div class="mt-4 space-y-4">
+      <% series.each do |date, counts| %>
+        <div>
+          <p class="text-xs font-medium uppercase tracking-wide text-[#6a776f]"><%= date.strftime("%-d %b %Y") %></p>
+          <div class="mt-2 space-y-1">
+            <% counts.each do |status, count| %>
+              <div class="grid grid-cols-[88px_minmax(0,1fr)_40px] items-center gap-2 text-xs">
+                <span class="text-[#5c6b63]"><%= status.to_s.humanize %></span>
+                <span class="h-2 overflow-hidden rounded-full bg-[#e8eeea]">
+                  <span class="block h-2 rounded-full bg-[#128c4a]" style="width: <%= ((count * 100.0) / peak).round %>%"></span>
+                </span>
+                <span class="text-right font-medium"><%= count %></span>
+              </div>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </section>
+<% end %>

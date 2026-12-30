@@ -23,6 +23,7 @@ Rails.application.routes.draw do
     member do
       post :launch
       post :cancel
+      get :export
     end
   end
 
