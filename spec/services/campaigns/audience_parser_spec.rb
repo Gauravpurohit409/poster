@@ -11,14 +11,14 @@ RSpec.describe Campaigns::AudienceParser do
 
     result = described_class.call(text: text)
 
-    expect(result.errors.join).to include("123")
+    expect(result.invalid_numbers.join).to include("123")
     expect(result.recipients.map(&:phone)).to eq(%w[919830001111 919830002222])
     expect(result.recipients.first.parameters).to eq("body_1" => "Asha", "body_2" => "NW-1")
   end
 
-  it "flags duplicate numbers" do
+  it "removes duplicate numbers and counts them" do
     result = described_class.call(text: "919830001111\n919830001111")
-    expect(result.errors.join).to include("more than once")
+    expect(result.duplicates_removed).to eq(1)
     expect(result.recipients.size).to eq(1)
   end
 end

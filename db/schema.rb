@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_30_120400) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_30_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -80,6 +80,12 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_30_120400) do
     t.datetime "updated_at", null: false
     t.bigint "variant_template_id"
     t.string "media_url"
+    t.string "audience_source", default: "paste", null: false
+    t.jsonb "audience_config", default: {}, null: false
+    t.text "consent_source_note"
+    t.jsonb "invalid_numbers", default: [], null: false
+    t.integer "duplicates_removed", default: 0, null: false
+    t.integer "opted_out_excluded", default: 0, null: false
     t.index ["status"], name: "index_campaigns_on_status"
     t.index ["template_id"], name: "index_campaigns_on_template_id"
     t.index ["user_id", "created_at"], name: "index_campaigns_on_user_id_and_created_at"

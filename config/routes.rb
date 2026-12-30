@@ -29,13 +29,16 @@ Rails.application.routes.draw do
     end
   end
 
-  resources :campaigns, only: %i[index new create show destroy] do
+  resources :campaigns, only: %i[index new create show edit update destroy] do
     collection do
       get :sample
+      post :audience_preview
+      post :download_invalid
     end
     member do
       post :launch
       post :cancel
+      get :invalid_numbers
       get :export
     end
   end

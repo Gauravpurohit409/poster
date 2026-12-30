@@ -1,7 +1,8 @@
 require "csv"
 
 class CampaignsController < ApplicationController
-  before_action :set_campaign, only: %i[show launch cancel destroy export]
+  before_action :set_campaign, only: %i[show edit update launch cancel destroy export invalid_numbers]
+  before_action :load_wizard_collections, only: %i[new create edit update audience_preview download_invalid]
 
   def index
     @list = Campaigns::ListQuery.new(current_user, params).call
@@ -9,75 +10,37 @@ class CampaignsController < ApplicationController
   end
 
   def new
-    @approved_templates = current_user.templates.approved.order(:name)
-    @template = @approved_templates.find_by(id: params[:template_id]) || @approved_templates.first
-    @campaign = current_user.campaigns.new(name: default_campaign_name)
-    if session[:broadcast_audience].present?
-      @audience_text = Array(session.delete(:broadcast_audience)).join("\n")
-      @broadcast_excluded = session.delete(:broadcast_excluded).to_i
-    end
+    @template = selected_template
+    @campaign = current_user.campaigns.new(name: default_campaign_name, audience_source: "paste", template: @template)
+    @directory = Campaigns::AudienceDirectory.new(current_user)
+    apply_broadcast_prefill
+    prepare_wizard
   end
 
   def create
-    @approved_templates = current_user.templates.approved.order(:name)
-    @template = @approved_templates.find_by(id: params.dig(:campaign, :template_id))
-    @campaign = current_user.campaigns.new(name: params.dig(:campaign, :name))
-    @campaign.template = @template if @template
+    @campaign = current_user.campaigns.new
+    persist_wizard
+  end
 
-    if @template.nil?
-      @template = @approved_templates.first
-      @campaign.errors.add(:template, "must be an approved template")
-      render :new, status: :unprocessable_entity
+  def edit
+    unless @campaign.editable?
+      redirect_to @campaign, alert: "Only a draft or scheduled campaign can be edited."
       return
     end
 
-    parsed = Campaigns::AudienceParser.call(text: params[:audience_text], file: params[:audience_file])
-    defaults = default_parameters_for(@template)
-    note = params[:consent_source_note].to_s.strip
-    apply_media
-    @campaign.valid?
-    if params[:consent_confirmed] != "1"
-      @campaign.errors.add(:base, "Confirm that everyone on the list opted in")
-    end
-    if note.blank?
-      @campaign.errors.add(:base, "Say where the opt-in was collected")
-    end
-    if @campaign.errors.any?
-      render :new, status: :unprocessable_entity
+    @template = selected_template || @campaign.template
+    @directory = Campaigns::AudienceDirectory.new(current_user)
+    prepare_wizard
+    render :new
+  end
+
+  def update
+    unless @campaign.editable?
+      redirect_to @campaign, alert: "Only a draft or scheduled campaign can be edited."
       return
     end
 
-    saved = false
-
-    Campaign.transaction do
-      @campaign.default_parameters = defaults
-      @campaign.total_recipients = parsed.errors.any? ? 0 : parsed.recipients.size
-      valid = @campaign.valid?
-      parsed.errors.each { |message| @campaign.errors.add(:base, message) }
-      if parsed.recipients.empty? && parsed.errors.empty?
-        @campaign.errors.add(:base, "Add at least one phone number")
-      end
-      raise ActiveRecord::Rollback unless valid && parsed.errors.empty? && parsed.recipients.any?
-
-      @campaign.save!
-      parsed.recipients.each do |row|
-        @campaign.recipients.create!(phone_number: row.phone, parameters: row.parameters)
-        Consent.record!(
-          user: current_user,
-          phone_number: row.phone,
-          source: "campaign_upload",
-          wording: note.truncate(500)
-        )
-      end
-      @campaign.update!(total_recipients: parsed.recipients.size)
-      saved = true
-    end
-
-    if saved
-      redirect_to @campaign, notice: "Campaign saved as a draft. Launch it when the audience looks right."
-    else
-      render :new, status: :unprocessable_entity
-    end
+    persist_wizard
   end
 
   def show
@@ -114,6 +77,30 @@ class CampaignsController < ApplicationController
       out << [ "919800011111", *template.required_parameter_keys.map { |key| template.example_values[key] } ]
     end
     send_data csv, filename: "#{template.name}_audience.csv", type: "text/csv"
+  end
+
+  def audience_preview
+    @template = selected_template
+    audience = preview_audience
+    render json: audience_summary_json(audience)
+  end
+
+  def download_invalid
+    @template = selected_template
+    numbers = preview_audience.invalid_numbers
+    csv = CSV.generate do |out|
+      out << [ "invalid_number" ]
+      numbers.each { |number| out << [ number ] }
+    end
+    send_data csv, filename: "invalid_numbers.csv", type: "text/csv"
+  end
+
+  def invalid_numbers
+    csv = CSV.generate do |out|
+      out << [ "invalid_number" ]
+      Array(@campaign.invalid_numbers).each { |number| out << [ number ] }
+    end
+    send_data csv, filename: "#{@campaign.name.parameterize.presence || "campaign"}_invalid_numbers.csv", type: "text/csv"
   end
 
   def launch
@@ -159,10 +146,115 @@ class CampaignsController < ApplicationController
 
   private
 
-  def apply_media
-    @campaign.media_url = params.dig(:campaign, :media_url)
-    upload = params.dig(:campaign, :media)
-    @campaign.media.attach(upload) if upload.respond_to?(:original_filename)
+  def persist_wizard
+    wizard = Campaigns::Wizard.new(user: current_user, campaign: @campaign, params: params)
+    launch = params[:intent].to_s == "launch"
+    if wizard.save(launch: launch)
+      @campaign.reload
+      if launch
+        notice = @campaign.scheduled? ? "Campaign scheduled for #{view_context.stamp(@campaign.scheduled_at)}." : "Campaign is sending."
+        redirect_to @campaign, notice: notice
+      else
+        redirect_to @campaign, notice: "Campaign saved as a draft. Launch it when the audience looks right."
+      end
+    else
+      @template = @campaign.template || selected_template || @approved_templates.first
+      @directory = Campaigns::AudienceDirectory.new(current_user)
+      prepare_wizard
+      render :new, status: :unprocessable_entity
+    end
+  rescue ActiveRecord::RecordInvalid
+    @template = @campaign.template || selected_template || @approved_templates.first
+    @directory = Campaigns::AudienceDirectory.new(current_user)
+    prepare_wizard
+    render :new, status: :unprocessable_entity
+  end
+
+  def apply_broadcast_prefill
+    return if session[:broadcast_audience].blank?
+
+    phones = Array(session.delete(:broadcast_audience)).map { |phone| PhoneNumbers.normalize(phone) }.reject(&:blank?)
+    @broadcast_excluded = session.delete(:broadcast_excluded).to_i
+    @broadcast_phones = phones
+  end
+
+  def prepare_wizard
+    @start_step = wizard_start_step
+    config = @campaign.audience_config.to_h
+    if @broadcast_phones.present?
+      @audience_source = "contacts"
+      @contact_selection = "picked"
+      @contact_phones = @broadcast_phones
+      @audience_text = @broadcast_phones.join("\n")
+    else
+      @audience_source = params[:audience_source].presence || @campaign.audience_source.presence || "paste"
+      @contact_selection = params[:contact_selection].presence || config["contact_selection"].presence || "all_opted_in"
+      @contact_phones = Array(params[:contact_phones].presence || config["contact_phones"])
+      @audience_text = params[:audience_text].presence || config["audience_text"].presence || saved_audience_text
+    end
+    @tag_id = params[:tag_id].presence || config["tag_id"]
+    @list_id = params[:list_id].presence || config["list_id"]
+    @consent_source_note = params[:consent_source_note].presence || @campaign.consent_source_note
+    @consent_confirmed = params[:consent_confirmed] == "1" || config["consent_confirmed"] == true
+    @send_mode = params[:send_mode].presence || config["send_mode"].presence || (@campaign.scheduled_at.present? ? "schedule" : "now")
+    @schedule_date = params[:schedule_date].presence || config["schedule_date"].presence || @campaign.scheduled_at&.in_time_zone&.strftime("%Y-%m-%d")
+    @schedule_time = params[:schedule_time].presence || config["schedule_time"].presence || @campaign.scheduled_at&.in_time_zone&.strftime("%H:%M")
+    @template_send_counts = template_send_counts
+    @preview_audience = preview_audience if @template
+  end
+
+  def wizard_start_step
+    return 2 if @campaign.errors.any?
+    return 1 if @campaign.new_record?
+
+    1
+  end
+
+  def preview_audience
+    config = @campaign&.audience_config.to_h
+    Campaigns::AudienceBuilder.call(
+      user: current_user,
+      source: params[:audience_source].presence || @audience_source || @campaign&.audience_source || "paste",
+      text: params[:audience_text].presence || @audience_text || config["audience_text"] || saved_audience_text,
+      file: params[:audience_file],
+      contact_selection: params[:contact_selection].presence || @contact_selection || config["contact_selection"],
+      contact_phones: params[:contact_phones].presence || @contact_phones || config["contact_phones"],
+      tag_id: params[:tag_id].presence || @tag_id || config["tag_id"],
+      list_id: params[:list_id].presence || @list_id || config["list_id"]
+    )
+  end
+
+  def audience_summary_json(audience)
+    rate = @template ? Campaign::DELIVERY_RATES.fetch(@template.category, 0) : 0
+    {
+      total: audience.recipients.size,
+      duplicates_removed: audience.duplicates_removed,
+      invalid_numbers: audience.invalid_numbers,
+      opted_out_excluded: audience.opted_out_excluded,
+      needs_consent: audience.needs_consent,
+      estimated_cost: (rate * audience.recipients.size).to_s,
+      errors: audience.errors
+    }
+  end
+
+  def saved_audience_text
+    return "" unless @campaign&.persisted?
+
+    @campaign.recipients.order(:id).map(&:phone_number).join("\n")
+  end
+
+  def load_wizard_collections
+    @approved_templates = current_user.templates.approved.order(:name)
+  end
+
+  def selected_template
+    requested_id = params[:template_id].presence || params.dig(:campaign, :template_id)
+    requested = @approved_templates.find_by(id: requested_id) if requested_id.present?
+    requested || (@campaign if @campaign&.persisted?)&.template || @approved_templates.first
+  end
+
+  def template_send_counts
+    Campaign.where(user_id: current_user.id, template_id: @approved_templates.map(&:id)).group(:template_id).sum(:sent_count)
   end
 
   def apply_variant_template
@@ -213,16 +305,5 @@ class CampaignsController < ApplicationController
     return "" if @template.nil?
 
     "#{@template.name.tr("_", " ").capitalize} · #{Time.zone.today.strftime("%-d %b")}"
-  end
-
-  def default_parameters_for(template)
-    raw = params[:default_parameters]
-    return {} unless raw.respond_to?(:each)
-
-    allowed = template.required_parameter_keys
-    raw.to_unsafe_h.slice(*allowed).each_with_object({}) do |(key, value), memo|
-      cleaned = value.to_s.strip
-      memo[key] = cleaned if cleaned.present?
-    end
   end
 end
