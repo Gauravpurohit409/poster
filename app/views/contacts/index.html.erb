@@ -1,0 +1,212 @@
+<% content_for :title, "Contacts — #{app_name}" %>
+<% content_for :heading, "Contacts" %>
+<% content_for :subheading, "Select an audience, tag and list people, and keep opted-out or blocked contacts out of every send." %>
+<% content_for :actions do %>
+  <%= link_to "Import CSV", import_contacts_path, class: btn_secondary %>
+  <%= link_to "Export", export_contacts_path(request.query_parameters.slice("q", "filters", "list_id")), class: btn_secondary %>
+  <%= link_to "Add contact", new_contact_path, class: btn_secondary %>
+  <%= link_to "Launch campaign", new_campaign_path, class: btn_primary %>
+<% end %>
+
+<% if @total_contacts.zero? %>
+  <div class="rounded-xl bg-white px-6 py-12 text-center ring-1 ring-[#e2e8e4]">
+    <h2 class="text-xl font-semibold">No contacts yet</h2>
+    <p class="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#5c6b63]">Add a contact by hand, import a CSV, launch a campaign with an opted-in list, or wait for a customer reply. Those numbers will show up here.</p>
+    <div class="mt-6 flex flex-wrap justify-center gap-2">
+      <%= link_to "Add contact", new_contact_path, class: btn_primary %>
+      <%= link_to "Import CSV", import_contacts_path, class: btn_secondary %>
+    </div>
+  </div>
+<% else %>
+  <div data-controller="contact-selection">
+  <div class="grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
+    <aside class="space-y-4">
+      <section class="rounded-xl bg-white p-4 ring-1 ring-[#e2e8e4]">
+        <h2 class="text-sm font-semibold">Lists</h2>
+        <ul class="mt-3 space-y-1 text-sm">
+          <li>
+            <%= link_to "All contacts", contacts_path(q: params[:q], filters: params[:filters]), class: "block rounded-lg px-2 py-1.5 #{params[:list_id].blank? ? "bg-[#e7f6ee] font-medium text-[#0e733c]" : "hover:bg-[#f3f6f4]"}" %>
+          </li>
+          <% @lists.each do |list| %>
+            <li>
+              <%= link_to list.name, contacts_path(list_id: list.id, q: params[:q], filters: params[:filters]), class: "block rounded-lg px-2 py-1.5 #{params[:list_id].to_s == list.id.to_s ? "bg-[#e7f6ee] font-medium text-[#0e733c]" : "hover:bg-[#f3f6f4]"}" %>
+            </li>
+          <% end %>
+        </ul>
+        <%= form_with url: contact_lists_path, class: "mt-3 space-y-2" do %>
+          <label class="block text-xs font-medium text-[#2c3832]">New list
+            <input type="text" name="contact_list[name]" required maxlength="80" class="<%= field_class %>" placeholder="Weekend buyers">
+          </label>
+          <button type="submit" class="<%= btn_secondary %> w-full">Create list</button>
+        <% end %>
+        <% if params[:list_id].present? && (current_list = @lists.find { |list| list.id.to_s == params[:list_id].to_s }) %>
+          <%= form_with url: contact_list_path(current_list), method: :patch, class: "mt-3 space-y-2" do %>
+            <label class="block text-xs font-medium text-[#2c3832]">Rename list
+              <input type="text" name="contact_list[name]" value="<%= current_list.name %>" required maxlength="80" class="<%= field_class %>">
+            </label>
+            <button type="submit" class="<%= btn_secondary %> w-full">Save name</button>
+          <% end %>
+          <%= form_with url: import_contact_list_path(current_list), multipart: true, class: "mt-3 space-y-2" do %>
+            <label class="block text-xs font-medium text-[#2c3832]">Import into this list
+              <input type="file" name="file" accept=".csv,text/csv" required class="mt-1 block w-full text-xs">
+            </label>
+            <button type="submit" class="<%= btn_secondary %> w-full">Import CSV</button>
+          <% end %>
+        <% end %>
+      </section>
+    </aside>
+
+    <div>
+      <div class="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <%= form_with url: contacts_path, method: :get, class: "flex w-full flex-col gap-2 sm:flex-row" do %>
+          <% if params[:list_id].present? %>
+            <input type="hidden" name="list_id" value="<%= params[:list_id] %>">
+          <% end %>
+          <input type="hidden" name="filters" value="<%= params[:filters] %>" data-contact-filter-keep>
+          <input type="search" name="q" value="<%= params[:q] %>" placeholder="Search name, phone, or source" class="w-full rounded-lg border border-[#d7e0db] bg-white px-4 py-2 text-sm">
+          <button type="submit" class="<%= btn_secondary %>">Search</button>
+        <% end %>
+        <button type="button" class="<%= btn_secondary %>" data-controller="dialog" data-action="dialog#open" data-dialog-id-param="contact-filter-dialog">Filters<%= " · #{@filters.size}" if @filters.any? %></button>
+      </div>
+
+      <% if @filters.any? %>
+        <p class="mb-3 text-sm text-[#5c6b63]"><%= pluralize(@filters.size, "filter") %> applied. <%= link_to "Clear filters", contacts_path(list_id: params[:list_id], q: params[:q]), class: "font-medium text-[#128c4a]" %></p>
+      <% end %>
+
+      <div class="mb-3 hidden items-center justify-between gap-3 rounded-xl bg-[#12352a] px-4 py-3 text-sm text-white" data-contact-selection-target="bar" role="status">
+        <p><span data-contact-selection-target="count">0</span> selected</p>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="rounded-lg bg-white/10 px-3 py-1.5" data-action="contact-selection#clear">Clear</button>
+          <button type="submit" form="contact-broadcast-form" class="rounded-lg bg-[#128c4a] px-3 py-1.5 font-semibold">Broadcast</button>
+          <button type="button" class="rounded-lg bg-white/10 px-3 py-1.5" data-action="contact-selection#open" data-contact-selection-id-param="add-to-list-dialog">Add to list</button>
+          <button type="button" class="rounded-lg bg-white/10 px-3 py-1.5" data-action="contact-selection#open" data-contact-selection-id-param="manage-tags-dialog">Manage tags</button>
+          <button type="submit" form="contact-block-form" class="rounded-lg bg-white/10 px-3 py-1.5">Block</button>
+          <button type="submit" form="contact-opt-out-form" class="rounded-lg bg-white/10 px-3 py-1.5">Opt out</button>
+          <button type="submit" form="contact-export-form" class="rounded-lg bg-white/10 px-3 py-1.5">Export</button>
+        </div>
+      </div>
+
+      <%= form_with url: broadcast_contacts_path, id: "contact-broadcast-form", data: { contact_selection_target: "idsForm" } do %>
+        <div data-contact-selection-target="broadcastIds"></div>
+      <% end %>
+      <%= form_with url: bulk_contacts_path, id: "contact-block-form" do %>
+        <input type="hidden" name="bulk_action" value="block">
+        <div data-contact-selection-target="blockIds"></div>
+      <% end %>
+      <%= form_with url: bulk_contacts_path, id: "contact-opt-out-form" do %>
+        <input type="hidden" name="bulk_action" value="opt_out">
+        <div data-contact-selection-target="optOutIds"></div>
+      <% end %>
+      <%= form_with url: bulk_contacts_path, id: "contact-export-form" do %>
+        <input type="hidden" name="bulk_action" value="export">
+        <div data-contact-selection-target="exportIds"></div>
+      <% end %>
+
+      <div class="overflow-x-auto rounded-xl bg-white ring-1 ring-[#e2e8e4]">
+        <table class="min-w-full text-left text-sm">
+          <thead class="border-b border-[#e2e8e4] bg-[#f7faf8] text-xs uppercase tracking-wide text-[#6a776f]">
+            <tr>
+              <th class="px-3 py-3">
+                <input type="checkbox" data-contact-selection-target="selectPage" data-action="contact-selection#togglePage" aria-label="Select contacts on this page">
+              </th>
+              <th class="px-3 py-3">Contact</th>
+              <th class="px-3 py-3">Tags</th>
+              <th class="px-3 py-3">Source</th>
+              <th class="px-3 py-3">Status</th>
+              <th class="px-3 py-3">Last seen</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @contacts.each do |contact| %>
+              <tr class="border-b border-[#eef2f0]">
+                <td class="px-3 py-3">
+                  <input type="checkbox" value="<%= contact.id %>" data-contact-selection-target="row" data-action="contact-selection#toggle" aria-label="Select <%= contact.display_name %>">
+                </td>
+                <td class="px-3 py-3">
+                  <span class="block font-medium"><%= contact.display_name %></span>
+                  <% if contact.name.present? %>
+                    <span class="block text-xs text-[#5c6b63]"><%= contact.phone_number %></span>
+                  <% end %>
+                </td>
+                <td class="px-3 py-3">
+                  <span class="flex flex-wrap gap-1">
+                    <% contact.tags.each do |tag| %>
+                      <span class="inline-flex rounded-full bg-[#e7f6ee] px-2 py-0.5 text-xs font-medium text-[#0e733c]"><%= tag.name %></span>
+                    <% end %>
+                  </span>
+                </td>
+                <td class="px-3 py-3 text-[#3d4a44]"><%= contact.source_label %></td>
+                <td class="px-3 py-3">
+                  <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium <%= contact.status_key == "opted_in" ? "bg-[#e5f6ec] text-[#0f7a3e]" : contact.status_key == "seen" ? "bg-[#eef2f0] text-[#4d5b54]" : "bg-[#fde8e4] text-[#9f2d2d]" %>"><%= contact.status_label %></span>
+                </td>
+                <td class="px-3 py-3 text-[#5c6b63]"><%= stamp(contact.last_seen_at) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+
+      <% if @contacts.empty? %>
+        <p class="mt-4 text-sm text-[#5c6b63]">No contacts match that search. <%= link_to "Clear filters", contacts_path, class: "font-medium text-[#128c4a]" %></p>
+      <% end %>
+
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-[#5c6b63]">
+        <p>Showing <%= @contacts.size %> of <%= @result.total %> contacts</p>
+        <div class="flex items-center gap-2">
+          <% if @result.page > 1 %>
+            <%= link_to "Previous", contacts_path(request.query_parameters.merge(page: @result.page - 1)), class: btn_secondary %>
+          <% end %>
+          <span>Page <%= @result.page %> of <%= @result.pages %></span>
+          <% if @result.page < @result.pages %>
+            <%= link_to "Next", contacts_path(request.query_parameters.merge(page: @result.page + 1)), class: btn_secondary %>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <%= render "shared/contact_filter_builder", tags: @tags, lists: @lists, filters: @filters, form_path: contacts_path %>
+
+  <dialog id="add-to-list-dialog" class="m-auto w-[min(28rem,calc(100%-2rem))] rounded-xl bg-white p-5 shadow-xl ring-1 ring-[#e2e8e4] backdrop:bg-[#12352a]/40" data-controller="dialog" aria-labelledby="add-to-list-title">
+    <h2 id="add-to-list-title" class="text-lg font-semibold">Add to list</h2>
+    <%= form_with url: bulk_contacts_path, class: "mt-4 space-y-3", id: "contact-list-form" do %>
+      <input type="hidden" name="bulk_action" value="add_to_list">
+      <div data-contact-selection-ids="list"></div>
+      <label class="block text-sm font-medium">List
+        <select name="list_id" required class="<%= field_class %>">
+          <option value="">Choose a list</option>
+          <% @lists.each do |list| %>
+            <option value="<%= list.id %>"><%= list.name %></option>
+          <% end %>
+        </select>
+      </label>
+      <div class="flex gap-2">
+        <button type="submit" class="<%= btn_primary %>">Add</button>
+        <button type="button" class="<%= btn_secondary %>" data-action="dialog#close">Cancel</button>
+      </div>
+    <% end %>
+  </dialog>
+
+  <dialog id="manage-tags-dialog" class="m-auto w-[min(28rem,calc(100%-2rem))] rounded-xl bg-white p-5 shadow-xl ring-1 ring-[#e2e8e4] backdrop:bg-[#12352a]/40" data-controller="dialog" aria-labelledby="manage-tags-title">
+    <h2 id="manage-tags-title" class="text-lg font-semibold">Manage tags</h2>
+    <%= form_with url: bulk_contacts_path, class: "mt-4 space-y-3" do %>
+      <input type="hidden" name="bulk_action" value="manage_tags">
+      <div data-contact-selection-ids="tags"></div>
+      <label class="block text-sm font-medium">Tags
+        <input type="text" name="tag_names" required class="<%= field_class %>" placeholder="vip, weekend">
+      </label>
+      <p class="text-xs text-[#6a776f]">Separate tags with commas.</p>
+      <label class="flex items-center gap-2 text-sm">
+        <input type="radio" name="tag_mode" value="add" checked> Add tags
+      </label>
+      <label class="flex items-center gap-2 text-sm">
+        <input type="radio" name="tag_mode" value="remove"> Remove tags
+      </label>
+      <div class="flex gap-2">
+        <button type="submit" class="<%= btn_primary %>">Save tags</button>
+        <button type="button" class="<%= btn_secondary %>" data-action="dialog#close">Cancel</button>
+      </div>
+    <% end %>
+  </dialog>
+  </div>
+<% end %>

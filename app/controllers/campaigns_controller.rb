@@ -1,7 +1,7 @@
 require "csv"
 
 class CampaignsController < ApplicationController
-  before_action :set_campaign, only: %i[show launch cancel destroy]
+  before_action :set_campaign, only: %i[show launch cancel destroy export]
 
   def index
     @list = Campaigns::ListQuery.new(current_user, params).call
@@ -12,6 +12,10 @@ class CampaignsController < ApplicationController
     @approved_templates = current_user.templates.approved.order(:name)
     @template = @approved_templates.find_by(id: params[:template_id]) || @approved_templates.first
     @campaign = current_user.campaigns.new(name: default_campaign_name)
+    if session[:broadcast_audience].present?
+      @audience_text = Array(session.delete(:broadcast_audience)).join("\n")
+      @broadcast_excluded = session.delete(:broadcast_excluded).to_i
+    end
   end
 
   def create
@@ -77,7 +81,29 @@ class CampaignsController < ApplicationController
   end
 
   def show
-    @recipients = @campaign.recipients.order(:id)
+    load_campaign_results
+  end
+
+  def export
+    query = Campaigns::RecipientQuery.new(@campaign, filter_params)
+    names = helpers.campaign_contact_names(@campaign, query.relation)
+    csv = CSV.generate do |out|
+      out << %w[phone name status error_code failure_reason sent_at delivered_at read_at variables]
+      query.relation.find_each do |recipient|
+        out << [
+          recipient.phone_number,
+          helpers.recipient_display_name(recipient, names),
+          recipient.status,
+          recipient.error_code,
+          recipient.error_message,
+          recipient.sent_at&.iso8601,
+          recipient.delivered_at&.iso8601,
+          recipient.read_at&.iso8601,
+          recipient.parameters.to_h.to_json
+        ]
+      end
+    end
+    send_data csv, filename: "#{@campaign.name.parameterize.presence || "campaign"}-recipients.csv", type: "text/csv"
   end
 
   def sample
@@ -100,7 +126,7 @@ class CampaignsController < ApplicationController
       notice = @campaign.scheduled? ? "Campaign scheduled for #{view_context.stamp(@campaign.scheduled_at)}." : "Campaign is sending."
       redirect_to @campaign, notice: notice
     else
-      @recipients = @campaign.recipients.order(:id)
+      load_campaign_results
       render :show, status: :unprocessable_entity
     end
   end
@@ -148,7 +174,7 @@ class CampaignsController < ApplicationController
     chosen = current_user.templates.approved.find_by(id: params[:variant_template_id])
     if chosen.nil?
       @campaign.errors.add(:base, "Choose an approved template for version B")
-      @recipients = @campaign.recipients.order(:id)
+      load_campaign_results
       render :show, status: :unprocessable_entity
       return
     end
@@ -156,12 +182,23 @@ class CampaignsController < ApplicationController
     @campaign.variant_template = chosen
     return if @campaign.valid?
 
-    @recipients = @campaign.recipients.order(:id)
+    load_campaign_results
     render :show, status: :unprocessable_entity
   end
 
   def set_campaign
-    @campaign = current_user.campaigns.includes(:template).find(params[:id])
+    @campaign = current_user.campaigns.includes(:template, :variant_template).find(params[:id])
+  end
+
+  def load_campaign_results
+    @query = Campaigns::RecipientQuery.new(@campaign, filter_params)
+    @results = Campaigns::Results.new(@campaign)
+    @recipients = @query.paginated
+    @recipient_names = helpers.campaign_contact_names(@campaign, @recipients)
+  end
+
+  def filter_params
+    params.permit(:funnel, :status, :q, :page, :per)
   end
 
   def parsed_schedule
