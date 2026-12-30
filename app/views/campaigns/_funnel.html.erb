@@ -1,0 +1,14 @@
+<nav class="mt-5 overflow-x-auto" aria-label="Campaign funnel" data-testid="campaign-funnel">
+  <div class="flex min-w-max gap-2">
+    <% results.funnel_tabs.each do |tab| %>
+      <% active = query.funnel == tab[:key] %>
+      <%= link_to campaign_results_path(campaign, query, funnel: (tab[:key] unless tab[:key] == "overview"), page: nil),
+            class: "min-w-[7.5rem] rounded-xl px-4 py-3 ring-1 #{active ? "bg-[#e7f6ee] ring-[#128c4a]" : "bg-white ring-[#e2e8e4] hover:bg-[#f7faf8]"}",
+            aria: { current: (active ? "page" : nil) } do %>
+        <span class="block text-xs font-medium uppercase tracking-wide text-[#6a776f]"><%= tab[:label] %></span>
+        <span class="mt-1 block text-lg font-semibold text-[#12352a]"><%= tab[:count] %></span>
+        <span class="block text-xs text-[#5c6b63]"><%= tab[:percent] %>%</span>
+      <% end %>
+    <% end %>
+  </div>
+</nav>

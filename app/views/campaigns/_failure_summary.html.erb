@@ -1,0 +1,15 @@
+<% groups = results.failure_groups %>
+<% if groups.any? %>
+  <section class="mt-5 rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6" data-testid="campaign-failure-summary">
+    <h2 class="font-medium">Failure summary</h2>
+    <p class="mt-1 text-sm text-[#5c6b63]">Failed recipients grouped by WhatsApp error code.</p>
+    <ul class="mt-4 divide-y divide-[#eef2f0]">
+      <% groups.each do |group| %>
+        <li class="py-3">
+          <p class="font-medium"><%= group[:code] %> · <%= pluralize(group[:count], "recipient") %></p>
+          <p class="mt-1 text-sm text-[#5c6b63]"><%= group[:explanation] %></p>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>
