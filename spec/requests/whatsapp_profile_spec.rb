@@ -13,8 +13,36 @@ RSpec.describe "WhatsApp profile", type: :request do
 
     expect(response).to have_http_status(:ok)
     expect(response.body).to include("Business profile")
-    expect(response.body).to include("Edit photo")
+    expect(response.body).to include("Change photo")
+    expect(response.body).to include("Edit display name")
+    expect(response.body).to include("Edit username")
     expect(response.body).to include(WhatsappProfile.ensure_for(account).about)
+  end
+
+  it "makes editable fields obvious and keeps the phone number read-only" do
+    profile = WhatsappProfile.ensure_for(account)
+    profile.update!(address: nil, email: nil, websites: [])
+
+    get whatsapp_profile_path
+
+    expect(response.body).to include("Add address")
+    expect(response.body).to include("Add email")
+    expect(response.body).to include("Add websites")
+    expect(response.body).to include("Read-only")
+    expect(response.body).to include("Not started")
+    expect(response.body).not_to include("NOT_STARTED")
+    expect(response.body).not_to include(">Share<")
+    expect(response.body).not_to include("←")
+  end
+
+  it "explains why an Official Business Account name cannot be edited" do
+    WhatsappProfile.ensure_for(account).update!(oba_status: "APPROVED")
+
+    get whatsapp_profile_path
+
+    expect(response.body).to include("Official Business Account")
+    expect(response.body).to include("Ask Meta support")
+    expect(response.body).not_to include("Edit display name")
   end
 
   it "updates about from the profile view" do
