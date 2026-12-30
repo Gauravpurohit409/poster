@@ -10,6 +10,7 @@ end
 demo.update!(confirmed_at: Time.current) if demo.confirmed_at.nil?
 
 demo.whatsapp_account.update!(display_phone: "+91 33 4000 2210") if demo.whatsapp_account.display_phone.blank?
+WhatsappProfile.ensure_for(demo.whatsapp_account)
 
 def seed_template(user, attributes)
   template = user.templates.find_or_initialize_by(name: attributes.fetch(:name), language: attributes.fetch(:language, "en_US"))

@@ -34,6 +34,9 @@
               <%= link_to settings_path, class: nav_class(settings_path) do %>
                 <%= nav_icon(:connection) %> WhatsApp
               <% end %>
+              <%= link_to whatsapp_profile_path, class: nav_class(whatsapp_profile_path) do %>
+                <%= nav_icon(:profile) %> Profile
+              <% end %>
               <%= link_to contacts_inbox_path, class: nav_item_class(nav_active?(contacts_inbox_path)) do %>
                 <%= nav_icon(:contacts) %> Contacts
               <% end %>

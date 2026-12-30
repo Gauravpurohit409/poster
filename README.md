@@ -56,10 +56,12 @@ redis-server --daemonize yes
 1. Create a Meta app with the WhatsApp use case and finish business verification.
 2. Create a Facebook Login for Business configuration for Embedded Signup. Set `META_APP_ID`, `META_APP_SECRET`, and `META_EMBEDDED_SIGNUP_CONFIG_ID`.
 3. In the Meta app, set the webhook callback to `https://your-host/webhooks/meta` and set the verify token to the same value as `META_VERIFY_TOKEN`.
-4. Subscribe to `message_template_status_update`, `messages`, and `account_update`.
+4. Subscribe to `message_template_status_update`, `messages`, `account_update`, `phone_number_name_update`, and `business_username_updates`.
 5. A business opens Connection and chooses Connect with Meta. Embedded Signup returns a code, and Poster exchanges it, subscribes to the WhatsApp account, and registers the phone number.
 
 Demo mode can still store a token for rehearsal. It does not call Meta.
+
+The Profile page shows the business profile customers see on WhatsApp. Click the picture, display name, username, or any row to edit it. Demo mode keeps those edits in this workspace. Live mode writes them through Meta. Display name approval arrives on the `phone_number_name_update` webhook, and Poster then re-registers the number. Username status arrives on `business_username_updates`, including a Meta revocation.
 
 The WhatsApp page shows whether the workspace is connected. A connected workspace lists the WhatsApp Business account id, phone number id, the number customers see, the business name, and whether the webhook subscription is in place, and it offers Disconnect instead of Connect. A workspace that is not connected offers Connect with Meta. If Meta refuses a step (the code exchange, the webhook subscription, or the phone number registration), the page stays on Connect and names the step and Meta's reason.
 

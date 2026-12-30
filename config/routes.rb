@@ -43,6 +43,14 @@ Rails.application.routes.draw do
     end
   end
 
+  resource :whatsapp_profile, only: %i[show update], path: "whatsapp/profile", controller: "whatsapp_profiles" do
+    post :picture
+    patch :display_name
+    patch :username
+    delete :username, action: :destroy_username
+    post :official_business_account
+  end
+
   resource :settings, only: %i[show update] do
     get :embedded_signup, to: redirect("/settings")
     post :embedded_signup, action: :connect

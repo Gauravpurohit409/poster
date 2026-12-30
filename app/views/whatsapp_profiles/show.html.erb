@@ -1,0 +1,5 @@
+<% content_for :title, "Profile — #{app_name}" %>
+<% content_for :heading, "WhatsApp profile" %>
+<% content_for :subheading, "This is the business profile customers see. Click a field to edit it here." %>
+
+<%= render "profile", profile: @profile, account: @account, notices: @notices, status_message: @status_message, status_kind: @status_kind, transfer_required: @transfer_required, pending_username: @pending_username %>

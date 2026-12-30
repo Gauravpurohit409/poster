@@ -48,6 +48,8 @@ module ApplicationHelper
       request.path == inbox_path && params[:view] != "contacts"
     elsif path == contacts_inbox_path
       (request.path == inbox_path && params[:view] == "contacts") || request.path.start_with?("/contacts") || request.path.start_with?("/contact_lists")
+    elsif path == settings_path
+      request.path == settings_path
     else
       request.path == path || request.path.start_with?("#{path}/")
     end
@@ -81,7 +83,8 @@ module ApplicationHelper
       campaigns: "M4 6h16v2H4V6zm0 5h16v2H4v-2zm0 5h10v2H4v-2z",
       contacts: "M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 19c0-2.8 2.2-5 5-5s5 2.2 5 5H3zm10 0c0-1.5.6-2.9 1.6-3.9A5 5 0 0 1 21 19h-8z",
       templates: "M6 4h9l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm8 1.5V10h4.5",
-      connection: "M8 4h8a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm4 14h.01"
+      connection: "M8 4h8a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm4 14h.01",
+      profile: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 8c0-3.3 3.1-6 7-6s7 2.7 7 6"
     }
     tag.svg(viewBox: "0 0 24 24", class: "h-4 w-4 shrink-0", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "aria-hidden": true) do
       tag.path(d: paths.fetch(name), "stroke-linecap": "round", "stroke-linejoin": "round")

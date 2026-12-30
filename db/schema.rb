@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_30_130000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_30_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -291,6 +291,34 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_30_130000) do
     t.index ["waba_id"], name: "index_whatsapp_accounts_on_waba_id", unique: true
   end
 
+  create_table "whatsapp_profiles", force: :cascade do |t|
+    t.bigint "whatsapp_account_id", null: false
+    t.string "about"
+    t.string "address"
+    t.text "description"
+    t.string "email"
+    t.jsonb "websites", default: [], null: false
+    t.string "vertical"
+    t.string "profile_picture_url"
+    t.string "display_name"
+    t.string "name_status"
+    t.string "new_display_name"
+    t.string "new_name_status"
+    t.string "name_rejection_reason"
+    t.string "name_registered_for"
+    t.datetime "name_registered_at"
+    t.string "username"
+    t.string "username_status"
+    t.string "username_context"
+    t.jsonb "username_suggestions", default: [], null: false
+    t.string "oba_status"
+    t.text "oba_status_message"
+    t.datetime "synced_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["whatsapp_account_id"], name: "index_whatsapp_profiles_on_whatsapp_account_id", unique: true
+  end
+
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "campaign_recipients", "campaigns"
@@ -310,4 +338,5 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_30_130000) do
   add_foreign_key "tags", "users"
   add_foreign_key "templates", "users"
   add_foreign_key "whatsapp_accounts", "users"
+  add_foreign_key "whatsapp_profiles", "whatsapp_accounts"
 end

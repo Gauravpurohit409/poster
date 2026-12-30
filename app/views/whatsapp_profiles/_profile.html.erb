@@ -1,0 +1,248 @@
+<%
+  profile ||= @profile
+  account ||= @account
+  notices ||= []
+  status_message = local_assigns[:status_message]
+  status_kind = local_assigns[:status_kind]
+  transfer_required = local_assigns[:transfer_required]
+  pending_username = local_assigns[:pending_username]
+  websites = Array(profile.websites)
+  draft_error = status_kind == "error"
+  about_value = draft_error && params[:field].to_s == "about" ? params[:value] : profile.about
+  address_value = draft_error && params[:field].to_s == "address" ? params[:value] : profile.address
+  description_value = draft_error && params[:field].to_s == "description" ? params[:value] : profile.description
+  email_value = draft_error && params[:field].to_s == "email" ? params[:value] : profile.email
+  vertical_value = draft_error && params[:field].to_s == "vertical" ? params[:value] : profile.vertical
+  website_values = draft_error && params[:field].to_s == "websites" ? Array(params[:websites]) : websites
+  display_name_value = draft_error && params[:display_name].present? ? params[:display_name] : (profile.new_display_name.presence || profile.display_name)
+%>
+<div id="whatsapp_profile" data-controller="profile-editor" <% if transfer_required || status_kind == "error" %>data-profile-editor-open-field-value="<%= transfer_required ? "username" : (params[:field].presence || (params[:display_name] ? "display_name" : (params[:username] ? "username" : (params[:business_website_url] ? "oba" : "")))) %>"<% end %> class="grid items-start gap-8 lg:grid-cols-[minmax(280px,360px)_minmax(0,1fr)]">
+  <div>
+    <% if notices.any? %>
+      <div class="mb-4 rounded-xl bg-[#fff8e8] px-4 py-3 text-sm text-[#8a5a10] ring-1 ring-[#f0e0b8]" role="status">
+        <% notices.each do |notice| %>
+          <p><%= notice %></p>
+        <% end %>
+      </div>
+    <% end %>
+
+    <% if account.reconnect_required? %>
+      <p class="mb-4 rounded-xl bg-[#fff8e8] px-4 py-3 text-sm text-[#8a5a10] ring-1 ring-[#f0e0b8]">Meta rejected the saved access token. <%= link_to "Reconnect under WhatsApp", settings_path, class: "font-semibold underline" %>.</p>
+    <% end %>
+
+    <div id="profile_status" class="mb-4 min-h-[1.5rem] text-sm" role="status" aria-live="polite" data-profile-editor-target="status">
+      <% if status_message.present? %>
+        <p class="rounded-xl px-4 py-3 <%= status_kind == "error" ? "bg-[#fff5f2] text-[#7a2a22] ring-1 ring-[#f0c9c2]" : "bg-[#e7f6ee] text-[#0e733c] ring-1 ring-[#c9ead6]" %>"><%= status_message %></p>
+      <% end %>
+    </div>
+
+    <div class="mx-auto w-full max-w-[340px] overflow-hidden rounded-[2rem] bg-[#0b141a] p-3 shadow-xl ring-1 ring-[#1f2c34]" data-testid="whatsapp-phone">
+      <div class="overflow-hidden rounded-[1.5rem] bg-[#efeae2]">
+        <div class="flex items-center gap-3 bg-[#008069] px-3 py-3 text-white">
+          <span class="text-lg leading-none" aria-hidden="true">←</span>
+          <p class="text-sm font-medium">Business profile</p>
+        </div>
+
+        <div class="bg-white px-5 pb-5 pt-6 text-center">
+          <button type="button" class="group relative mx-auto block rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#008069]" data-action="profile-editor#pickPicture" aria-label="Change profile picture">
+            <% if profile.picture_src.present? %>
+              <img src="<%= profile.picture_src %>" alt="" class="h-24 w-24 rounded-full object-cover ring-2 ring-white">
+            <% else %>
+              <span class="grid h-24 w-24 place-items-center rounded-full bg-[#dfe5e7] text-2xl font-semibold text-[#54656f]"><%= profile.shown_display_name.to_s.first %></span>
+            <% end %>
+            <span class="absolute inset-x-0 -bottom-1 mx-auto w-max rounded-full bg-[#008069] px-2 py-0.5 text-[10px] font-semibold text-white opacity-90 group-hover:opacity-100">Edit photo</span>
+          </button>
+          <%= form_with url: picture_whatsapp_profile_path, method: :post, html: { multipart: true, class: "hidden" } do %>
+            <input type="file" name="profile_picture" accept="image/jpeg,image/png" class="sr-only" data-profile-editor-target="pictureInput" data-action="change->profile-editor#pictureChosen">
+          <% end %>
+
+          <button type="button" class="mt-4 inline-flex max-w-full items-center justify-center gap-1 rounded-lg px-2 py-1 text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#008069]" data-action="profile-editor#open" data-profile-editor-field-param="display_name" aria-label="Edit display name">
+            <span class="truncate text-xl font-semibold text-[#111b21]"><%= profile.shown_display_name %></span>
+            <% if profile.official? %>
+              <span class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#1da1f2] text-[11px] font-bold text-white" title="Official Business Account" aria-label="Official Business Account">✓</span>
+            <% end %>
+          </button>
+          <p class="mt-1"><%= name_status_badge(profile) %></p>
+          <% if profile.new_display_name.present? && profile.name_pending? %>
+            <p class="mt-1 text-xs text-[#8a5a10]">Pending: <%= profile.new_display_name %></p>
+          <% end %>
+          <% if profile.name_rejection_reason.present? %>
+            <p class="mt-1 text-xs text-[#9f2d2d]"><%= profile.name_rejection_reason %></p>
+          <% end %>
+
+          <button type="button" class="mt-2 rounded-lg px-2 py-1 text-sm text-[#027eb5] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#008069]" data-action="profile-editor#open" data-profile-editor-field-param="username" aria-label="Edit username">
+            <%= profile.username.present? ? "@#{profile.username}" : "Add a username" %>
+          </button>
+          <p class="mt-1"><%= username_status_badge(profile) %></p>
+          <% if profile.username_context == "revoked" %>
+            <p class="mt-1 text-xs text-[#9f2d2d]">Meta revoked this username.</p>
+          <% end %>
+
+          <p class="mt-2 text-sm text-[#667781]"><%= account.display_phone.presence || "Phone number not set" %></p>
+          <p class="mt-3 inline-flex rounded-full bg-[#e7f8f3] px-4 py-1.5 text-sm font-medium text-[#008069]">Share</p>
+
+          <% if profile.official? %>
+            <p class="mt-4 text-sm text-[#667781]">Official WhatsApp Account of <%= profile.shown_display_name %></p>
+          <% end %>
+        </div>
+
+        <div class="space-y-1 bg-[#efeae2] px-3 py-3">
+          <%= profile_row("Category", profile.vertical_label.presence || "Add a category", "vertical") %>
+          <%= profile_row("About", profile.about.presence || "Add about text", "about") %>
+          <%= profile_row("Description", profile.description.presence || "Add a description", "description") %>
+          <%= profile_row("Address", profile.address.presence || "Add an address", "address") %>
+          <%= profile_row("Email", profile.email.presence || "Add an email", "email") %>
+          <%= profile_row("Websites", websites.any? ? websites.join(" · ") : "Add websites", "websites") %>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <aside class="space-y-4">
+    <div class="rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4]">
+      <h2 class="font-medium">Official Business Account</h2>
+      <p class="mt-2 text-sm leading-relaxed text-[#5c6b63]"><%= profile.oba_status_message.presence || "Apply for the blue check customers see next to the display name." %></p>
+      <p class="mt-2 text-sm font-medium text-[#12352a]">Status: <%= profile.oba_status.presence || "Unknown" %></p>
+      <% unless profile.official? || %w[PENDING UNDER_REVIEW].include?(profile.oba_status.to_s.upcase) %>
+        <button type="button" class="<%= btn_primary %> mt-4" data-action="profile-editor#open" data-profile-editor-field-param="oba">Apply for Official Business Account</button>
+      <% end %>
+    </div>
+    <div class="rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4]">
+      <h2 class="font-medium">How editing works</h2>
+      <p class="mt-2 text-sm leading-relaxed text-[#5c6b63]">Click the picture, name, username, or any row on the phone. Changes save to this workspace<%= " and to Meta" unless account.demo_mode? %>. Display name changes wait for Meta review. If this number is an Official Business Account, Meta support has to change the name.</p>
+      <p class="mt-3"><%= link_to "Back to WhatsApp connection", settings_path, class: "text-sm font-semibold text-[#128c4a]" %></p>
+    </div>
+  </aside>
+
+  <dialog data-profile-editor-target="dialog" class="m-auto w-[min(100%-2rem,28rem)] rounded-2xl p-0 backdrop:bg-black/40" aria-labelledby="profile-edit-title">
+    <div class="p-5">
+      <div class="flex items-start justify-between gap-3">
+        <h2 id="profile-edit-title" class="text-lg font-semibold text-[#12352a]">Edit profile</h2>
+        <button type="button" class="rounded-lg px-2 py-1 text-sm text-[#5c6b63]" data-action="profile-editor#close">Close</button>
+      </div>
+      <% if status_kind == "error" && status_message.present? %>
+        <p class="mt-3 rounded-xl bg-[#fff5f2] px-3 py-2 text-sm text-[#7a2a22] ring-1 ring-[#f0c9c2]" role="alert"><%= status_message %></p>
+      <% end %>
+
+      <div data-profile-editor-target="panel" data-field="about" hidden>
+        <%= form_with url: whatsapp_profile_path, method: :patch, class: "mt-4 space-y-3" do %>
+          <input type="hidden" name="field" value="about">
+          <label class="<%= label_class %>" for="profile_about">About</label>
+          <textarea id="profile_about" name="value" maxlength="139" rows="3" class="<%= field_class %>"><%= about_value %></textarea>
+          <p class="text-xs text-[#6a776f]">1 to 139 characters. This cannot be empty.</p>
+          <button class="<%= btn_primary %>" data-turbo-submits-with="Saving…">Save</button>
+        <% end %>
+      </div>
+
+      <div data-profile-editor-target="panel" data-field="address" hidden>
+        <%= form_with url: whatsapp_profile_path, method: :patch, class: "mt-4 space-y-3" do %>
+          <input type="hidden" name="field" value="address">
+          <label class="<%= label_class %>" for="profile_address">Address</label>
+          <input id="profile_address" name="value" maxlength="256" value="<%= address_value %>" class="<%= field_class %>">
+          <button class="<%= btn_primary %>" data-turbo-submits-with="Saving…">Save</button>
+        <% end %>
+      </div>
+
+      <div data-profile-editor-target="panel" data-field="description" hidden>
+        <%= form_with url: whatsapp_profile_path, method: :patch, class: "mt-4 space-y-3" do %>
+          <input type="hidden" name="field" value="description">
+          <label class="<%= label_class %>" for="profile_description">Description</label>
+          <textarea id="profile_description" name="value" maxlength="512" rows="5" class="<%= field_class %>"><%= description_value %></textarea>
+          <button class="<%= btn_primary %>" data-turbo-submits-with="Saving…">Save</button>
+        <% end %>
+      </div>
+
+      <div data-profile-editor-target="panel" data-field="email" hidden>
+        <%= form_with url: whatsapp_profile_path, method: :patch, class: "mt-4 space-y-3" do %>
+          <input type="hidden" name="field" value="email">
+          <label class="<%= label_class %>" for="profile_email">Email</label>
+          <input id="profile_email" type="email" name="value" maxlength="128" value="<%= email_value %>" class="<%= field_class %>">
+          <button class="<%= btn_primary %>" data-turbo-submits-with="Saving…">Save</button>
+        <% end %>
+      </div>
+
+      <div data-profile-editor-target="panel" data-field="websites" hidden>
+        <%= form_with url: whatsapp_profile_path, method: :patch, class: "mt-4 space-y-3" do %>
+          <input type="hidden" name="field" value="websites">
+          <label class="<%= label_class %>" for="profile_website_1">Website 1</label>
+          <input id="profile_website_1" name="websites[]" maxlength="256" value="<%= website_values[0] %>" class="<%= field_class %>" placeholder="https://">
+          <label class="<%= label_class %>" for="profile_website_2">Website 2</label>
+          <input id="profile_website_2" name="websites[]" maxlength="256" value="<%= website_values[1] %>" class="<%= field_class %>" placeholder="https://">
+          <p class="text-xs text-[#6a776f]">Up to two links, each starting with http:// or https://.</p>
+          <button class="<%= btn_primary %>" data-turbo-submits-with="Saving…">Save</button>
+        <% end %>
+      </div>
+
+      <div data-profile-editor-target="panel" data-field="vertical" hidden>
+        <%= form_with url: whatsapp_profile_path, method: :patch, class: "mt-4 space-y-3" do %>
+          <input type="hidden" name="field" value="vertical">
+          <label class="<%= label_class %>" for="profile_vertical">Category</label>
+          <select id="profile_vertical" name="value" class="<%= field_class %>">
+            <option value="">None</option>
+            <% WhatsappProfile::VERTICALS.each do |code, label| %>
+              <option value="<%= code %>" <%= "selected" if vertical_value == code %>><%= label %></option>
+            <% end %>
+          </select>
+          <button class="<%= btn_primary %>" data-turbo-submits-with="Saving…">Save</button>
+        <% end %>
+      </div>
+
+      <div data-profile-editor-target="panel" data-field="display_name" hidden>
+        <%= form_with url: display_name_whatsapp_profile_path, method: :patch, class: "mt-4 space-y-3" do %>
+          <label class="<%= label_class %>" for="profile_display_name">Display name</label>
+          <input id="profile_display_name" name="display_name" maxlength="75" value="<%= display_name_value %>" class="<%= field_class %>">
+          <p class="text-xs text-[#6a776f]">Meta reviews a new name. You can change it 10 times in 30 days. Official Business Accounts need Meta support for a name change.</p>
+          <button class="<%= btn_primary %>" data-turbo-submits-with="Saving…" <%= "disabled" if profile.official? %>>Submit for review</button>
+        <% end %>
+      </div>
+
+      <div data-profile-editor-target="panel" data-field="username" hidden>
+        <%= form_with url: username_whatsapp_profile_path, method: :patch, class: "mt-4 space-y-3" do %>
+          <label class="<%= label_class %>" for="profile_username">Username</label>
+          <input id="profile_username" name="username" maxlength="35" value="<%= pending_username.presence || profile.username %>" class="<%= field_class %>" autocomplete="off">
+          <p class="text-xs text-[#6a776f]">3 to 35 characters: English letters, digits, periods, and underscores. At least one letter.</p>
+          <% if Array(profile.username_suggestions).any? %>
+            <p class="text-xs font-medium text-[#3d4a44]">Reserved for this business</p>
+            <div class="flex flex-wrap gap-2">
+              <% profile.username_suggestions.each do |suggestion| %>
+                <button type="button" class="rounded-full bg-[#f3f6f4] px-3 py-1 text-xs" data-action="profile-editor#open" data-profile-editor-field-param="username"><%= suggestion %></button>
+              <% end %>
+            </div>
+          <% end %>
+          <button class="<%= btn_primary %>" data-turbo-submits-with="Saving…">Save username</button>
+        <% end %>
+        <% if profile.username.present? %>
+          <%= button_to "Remove username", username_whatsapp_profile_path, method: :delete, class: "#{btn_danger} mt-3", form: { data: { turbo_confirm: "Remove this username?" } } %>
+        <% end %>
+        <% if transfer_required %>
+          <%= form_with url: username_whatsapp_profile_path, method: :patch, class: "mt-4 rounded-xl bg-[#fff8e8] p-3" do %>
+            <input type="hidden" name="username" value="<%= pending_username %>" data-profile-editor-target="transferUsername">
+            <input type="hidden" name="force_transfer" value="1">
+            <p class="text-sm text-[#8a5a10]">That username is on another number in this business. Transfer it here?</p>
+            <button class="<%= btn_primary %> mt-3">Transfer username</button>
+          <% end %>
+        <% end %>
+      </div>
+
+      <div data-profile-editor-target="panel" data-field="oba" hidden>
+        <%= form_with url: official_business_account_whatsapp_profile_path, method: :post, class: "mt-4 space-y-3" do %>
+          <label class="<%= label_class %>" for="oba_website">Official website</label>
+          <input id="oba_website" name="business_website_url" class="<%= field_class %>" placeholder="https://" required>
+          <label class="<%= label_class %>" for="oba_country">Primary country of operation</label>
+          <input id="oba_country" name="primary_country_of_operation" class="<%= field_class %>" placeholder="India" required>
+          <label class="<%= label_class %>" for="oba_language">Primary language</label>
+          <input id="oba_language" name="primary_language" class="<%= field_class %>" placeholder="English">
+          <label class="<%= label_class %>" for="oba_brand">Parent business or brand</label>
+          <input id="oba_brand" name="parent_business_or_brand" class="<%= field_class %>">
+          <p class="<%= label_class %>">Supporting links (5 to 10)</p>
+          <% 5.times do |index| %>
+            <input name="supporting_links[]" class="<%= field_class %>" placeholder="https:// supporting link <%= index + 1 %>" <%= "required" if index < 5 %>>
+          <% end %>
+          <label class="<%= label_class %>" for="oba_info">Additional information</label>
+          <textarea id="oba_info" name="additional_supporting_information" rows="3" class="<%= field_class %>"></textarea>
+          <button class="<%= btn_primary %>" data-turbo-submits-with="Saving…">Submit application</button>
+        <% end %>
+      </div>
+    </div>
+  </dialog>
+</div>

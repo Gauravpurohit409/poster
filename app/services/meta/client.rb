@@ -37,9 +37,13 @@ module Meta
     end
 
     class RateLimitError < Error; end
+    class UsernameChangeLimitError < Error; end
 
     GRAPH_VERSION = ENV.fetch("META_GRAPH_VERSION", "v26.0")
     RATE_LIMIT_CODES = %w[130429 80007 131048 131056].freeze
+    USERNAME_CHANGE_LIMIT_SUBCODE = "2655131"
+    BUSINESS_PROFILE_FIELDS = "about,address,description,email,profile_picture_url,websites,vertical"
+    DISPLAY_NAME_FIELDS = "verified_name,name_status,new_display_name,new_name_status"
 
     def initialize(account)
       @account = account
@@ -87,30 +91,173 @@ module Meta
       true
     end
 
+    def get(path, params: nil)
+      interpret(connection.get(path) { |request| request.params.update(params) if params })
+    rescue Faraday::Error => error
+      raise Error.new("Could not reach Meta (#{error.message})")
+    end
+
+    def business_profile
+      return demo_business_profile if demo?
+
+      get("#{@account.phone_number_id}/whatsapp_business_profile", params: { fields: BUSINESS_PROFILE_FIELDS })
+    end
+
+    def update_business_profile(attributes)
+      return { "success" => true } if demo?
+
+      post("#{@account.phone_number_id}/whatsapp_business_profile", attributes.merge(messaging_product: "whatsapp"))
+    end
+
+    def display_name_status
+      return demo_display_name if demo?
+
+      get(@account.phone_number_id, params: { fields: DISPLAY_NAME_FIELDS })
+    end
+
+    def update_display_name(name)
+      return { "success" => true } if demo?
+
+      post(@account.phone_number_id, {}, params: { new_display_name: name })
+    end
+
+    def register_phone(pin)
+      return { "success" => true } if demo?
+
+      post("#{@account.phone_number_id}/register", { messaging_product: "whatsapp", pin: pin })
+    end
+
+    def username
+      return demo_username if demo?
+
+      get("#{@account.phone_number_id}/username")
+    end
+
+    def update_username(username, transfer_action: nil)
+      return { "status" => "approved" } if demo?
+
+      body = { username: username }
+      body[:transfer_action] = transfer_action if transfer_action.present?
+      post("#{@account.phone_number_id}/username", body)
+    end
+
+    def delete_username
+      return { "success" => true } if demo?
+
+      delete("#{@account.phone_number_id}/username")
+    end
+
+    def username_suggestions
+      return demo_username_suggestions if demo?
+
+      get("#{@account.phone_number_id}/username_suggestions")
+    end
+
+    def official_business_account
+      return demo_official_business_account if demo?
+
+      get("#{@account.phone_number_id}/official_business_account", params: { fields: "oba_status,status_message" })
+    end
+
+    def apply_official_business_account(attributes)
+      return { "success" => true, "updated_status" => { "oba_status" => "PENDING", "status_message" => "Demo application received." } } if demo?
+
+      post("#{@account.phone_number_id}/official_business_account", attributes)
+    end
+
+    def upload_profile_picture(data:, content_type:, filename:)
+      return "demo:profile-picture" if demo?
+
+      upload_binary(data: data, content_type: content_type, filename: filename, missing_handle: "Meta did not return a handle for the profile picture")
+    end
+
     private
 
     # Meta's resumable upload API turns the sample file into the handle a media header example needs.
     def upload_header_sample(template)
+      raise Error, "Set META_APP_ID so sample media can be uploaded to Meta" if AppConfig.app_id.blank?
+
+      sample = HeaderSample.call(template)
+      upload_binary(
+        data: sample.data,
+        content_type: sample.content_type,
+        filename: sample.filename,
+        missing_handle: "Meta did not return a handle for the sample media"
+      )
+    end
+
+    def upload_binary(data:, content_type:, filename:, missing_handle:)
       app_id = AppConfig.app_id
       raise Error, "Set META_APP_ID so sample media can be uploaded to Meta" if app_id.blank?
 
-      sample = HeaderSample.call(template)
       session = post("#{app_id}/uploads", {}, params: {
-        file_name: sample.filename,
-        file_length: sample.data.bytesize,
-        file_type: sample.content_type
+        file_name: filename,
+        file_length: data.bytesize,
+        file_type: content_type
       })
-      response = upload_connection.post(session["id"], sample.data) do |request|
+      response = upload_connection.post(session["id"], data) do |request|
         request.headers["Authorization"] = "OAuth #{@account.access_token}"
         request.headers["file_offset"] = "0"
         request.headers["Content-Type"] = "application/octet-stream"
       end
       handle = interpret(response)["h"]
-      raise Error, "Meta did not return a handle for the sample media" if handle.blank?
+      raise Error, missing_handle if handle.blank?
 
       handle
     rescue Faraday::Error => error
       raise Error.new("Could not reach Meta (#{error.message})")
+    end
+
+    def delete(path)
+      interpret(connection.delete(path))
+    rescue Faraday::Error => error
+      raise Error.new("Could not reach Meta (#{error.message})")
+    end
+
+    def demo_profile
+      WhatsappProfile.ensure_for(@account)
+    end
+
+    def demo_business_profile
+      profile = demo_profile
+      {
+        "data" => [
+          {
+            "about" => profile.about,
+            "address" => profile.address,
+            "description" => profile.description,
+            "email" => profile.email,
+            "profile_picture_url" => profile.profile_picture_url,
+            "websites" => Array(profile.websites),
+            "vertical" => profile.vertical,
+            "messaging_product" => "whatsapp"
+          }
+        ]
+      }
+    end
+
+    def demo_display_name
+      profile = demo_profile
+      {
+        "verified_name" => profile.display_name,
+        "name_status" => profile.name_status,
+        "new_display_name" => profile.new_display_name,
+        "new_name_status" => profile.new_name_status
+      }
+    end
+
+    def demo_username
+      profile = demo_profile
+      { "username" => profile.username, "status" => profile.username_status }.compact
+    end
+
+    def demo_username_suggestions
+      { "data" => [ { "username_suggestions" => Array(demo_profile.username_suggestions) } ] }
+    end
+
+    def demo_official_business_account
+      profile = demo_profile
+      { "oba_status" => profile.oba_status, "status_message" => profile.oba_status_message }
     end
 
     def upload_connection
@@ -143,6 +290,9 @@ module Meta
       return data if response.success?
 
       failure = Error.from_graph(data, fallback: "Meta rejected the request (HTTP #{response.status})")
+      if failure.code.to_s == "130429" && failure.subcode.to_s == USERNAME_CHANGE_LIMIT_SUBCODE
+        raise UsernameChangeLimitError.new(failure.message, code: failure.code, subcode: failure.subcode, fbtrace_id: failure.fbtrace_id, body: data)
+      end
       if RATE_LIMIT_CODES.include?(failure.code.to_s)
         raise RateLimitError.new(failure.message, code: failure.code, subcode: failure.subcode, fbtrace_id: failure.fbtrace_id, body: data)
       end

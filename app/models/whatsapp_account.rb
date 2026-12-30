@@ -1,6 +1,7 @@
 class WhatsappAccount < ApplicationRecord
   belongs_to :user
   has_many :inbound_messages, dependent: :destroy
+  has_one :whatsapp_profile, dependent: :destroy
 
   encrypts :access_token
   encrypts :registration_pin
