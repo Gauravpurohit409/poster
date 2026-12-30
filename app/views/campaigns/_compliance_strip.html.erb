@@ -1,0 +1,38 @@
+<% account = current_user.whatsapp_account %>
+<% quality = account.quality_rating.presence || "Not rated yet" %>
+<% tier = account.messaging_limit.presence || "Tier not set" %>
+<section class="mb-5 rounded-xl bg-white p-4 ring-1 ring-[#e2e8e4] sm:p-5" aria-label="Campaign compliance">
+  <p class="text-xs font-semibold uppercase tracking-wide text-[#128c4a]">Before you send</p>
+  <ul class="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+    <li>
+      <details class="rounded-lg bg-[#f3f6f4] px-3 py-3">
+        <summary class="cursor-pointer text-sm font-medium text-[#12352a]">Opted-in audience only</summary>
+        <p class="mt-2 text-xs leading-relaxed text-[#5c6b63]">Campaigns go only to people who agreed to hear from this workspace. Opted-out numbers stay out of every send.</p>
+      </details>
+    </li>
+    <li>
+      <details class="rounded-lg bg-[#f3f6f4] px-3 py-3">
+        <summary class="cursor-pointer text-sm font-medium text-[#12352a]">STOP replies excluded</summary>
+        <p class="mt-2 text-xs leading-relaxed text-[#5c6b63]">A STOP reply opts the person out. Later campaigns skip that number until they opt in again.</p>
+      </details>
+    </li>
+    <li>
+      <details class="rounded-lg bg-[#f3f6f4] px-3 py-3">
+        <summary class="cursor-pointer text-sm font-medium text-[#12352a]">Meta-approved template</summary>
+        <p class="mt-2 text-xs leading-relaxed text-[#5c6b63]">A broadcast can send only a template Meta has approved. Drafts and rejected templates stay off the campaign list.</p>
+      </details>
+    </li>
+    <li>
+      <details class="rounded-lg bg-[#f3f6f4] px-3 py-3">
+        <summary class="cursor-pointer text-sm font-medium text-[#12352a]">Quality <%= quality %> · <%= tier %></summary>
+        <p class="mt-2 text-xs leading-relaxed text-[#5c6b63]">WhatsApp quality rating and messaging tier decide how many people you can reach. A drop in quality can pause marketing sends.</p>
+      </details>
+    </li>
+    <li>
+      <details class="rounded-lg bg-[#f3f6f4] px-3 py-3">
+        <summary class="cursor-pointer text-sm font-medium text-[#12352a]">Replies go to Live Chat</summary>
+        <p class="mt-2 text-xs leading-relaxed text-[#5c6b63]">Customer replies land in Live Chat. Open a conversation there to read the thread. Free-form sending from chat is not available.</p>
+      </details>
+    </li>
+  </ul>
+</section>

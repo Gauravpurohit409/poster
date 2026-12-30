@@ -4,7 +4,8 @@ class CampaignsController < ApplicationController
   before_action :set_campaign, only: %i[show launch cancel destroy]
 
   def index
-    @campaigns = current_user.campaigns.includes(:template).order(updated_at: :desc)
+    @list = Campaigns::ListQuery.new(current_user, params).call
+    @campaigns = @list.campaigns
   end
 
   def new
