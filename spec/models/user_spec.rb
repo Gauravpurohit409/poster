@@ -27,9 +27,13 @@ RSpec.describe User, type: :model do
   it "removes contacts when the desk is deleted" do
     user = create(:user)
     user.contacts.create!(phone_number: "919830001111", name: "Asha Menon")
+    user.tags.create!(name: "vip")
+    user.contact_lists.create!(name: "Weekend")
 
     user.destroy!
 
     expect(Contact.where(user_id: user.id)).to be_empty
+    expect(Tag.where(user_id: user.id)).to be_empty
+    expect(ContactList.where(user_id: user.id)).to be_empty
   end
 end

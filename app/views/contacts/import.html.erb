@@ -1,0 +1,34 @@
+<% content_for :title, "Import contacts — #{app_name}" %>
+<% content_for :heading, "Import contacts" %>
+<% content_for :subheading, "Upload a CSV with a phone column. Optional columns: name, tags, source, list, and any custom attributes." %>
+
+<% if @import_errors.present? %>
+  <div role="alert" class="mb-5 rounded-2xl border border-[#f0c9c2] bg-[#fff5f2] px-4 py-3 text-sm text-[#7a2a22]">
+    <p class="font-medium">Fix these before continuing</p>
+    <ul class="mt-2 list-disc space-y-1 pl-5">
+      <% @import_errors.each do |message| %>
+        <li><%= message %></li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>
+
+<%= form_with url: import_contacts_path, multipart: true, class: "max-w-xl space-y-5" do %>
+  <div class="rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6">
+    <label class="block text-sm font-medium text-[#2c3832]">CSV file
+      <input type="file" name="file" accept=".csv,text/csv" required class="mt-2 block w-full text-sm">
+    </label>
+    <label class="mt-4 block text-sm font-medium text-[#2c3832]">Add imported contacts to a list
+      <select name="list_id" class="<%= field_class %>">
+        <option value="">No list</option>
+        <% @lists.each do |list| %>
+          <option value="<%= list.id %>" <%= "selected" if @list&.id == list.id %>><%= list.name %></option>
+        <% end %>
+      </select>
+    </label>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <button type="submit" class="<%= btn_primary %>">Import</button>
+    <%= link_to "Cancel", contacts_path, class: btn_secondary %>
+  </div>
+<% end %>

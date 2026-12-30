@@ -14,10 +14,13 @@ class SendMessageJob < ApplicationJob
     end
 
     template = campaign.template_for(recipient)
-    opted_out = Consent.where(user_id: campaign.user_id, phone_number: recipient.phone_number).where.not(revoked_at: nil).exists? ||
-      MarketingSuppression.suppressed?(user: campaign.user, phone_number: recipient.phone_number)
-    if template.category == "MARKETING" && opted_out
-      recipient.mark_failed!(code: "opted_out", message: "This person opted out of marketing messages")
+    if Contacts::Sendable.excluded?(user: campaign.user, phone_number: recipient.phone_number)
+      contact = Contact.find_by(user: campaign.user, phone_number: recipient.phone_number)
+      if contact&.blocked?
+        recipient.mark_failed!(code: "blocked", message: "This person is blocked and cannot receive messages")
+      else
+        recipient.mark_failed!(code: "opted_out", message: "This person opted out and cannot receive messages")
+      end
       return
     end
 

@@ -1,6 +1,6 @@
 <% content_for :title, "Add contact — #{app_name}" %>
 <% content_for :heading, "Add contact" %>
-<% content_for :subheading, "Save a number on this workspace. A phone number with a country code is required. A name is optional." %>
+<% content_for :subheading, "Save a number on this workspace. Phone number and opt-in source are required." %>
 
 <%= render "shared/errors", record: @contact %>
 
@@ -12,14 +12,32 @@
       <p class="mt-1 text-xs text-[#6a776f]">Optional. Shown on the Contacts list when you add one.</p>
     </div>
     <div class="mt-4">
-      <%= form.label :phone_number, "Phone number", class: label_class %>
+      <%= form.label :phone_number, "Mobile with country code", class: label_class %>
       <%= form.telephone_field :phone_number, required: true, placeholder: "919830001111", class: field_class, autocomplete: "tel" %>
       <p class="mt-1 text-xs text-[#6a776f]">Include the country code. Spaces and a leading + are fine.</p>
+    </div>
+    <div class="mt-4">
+      <%= form.label :source, "Opt-in source", class: label_class %>
+      <%= form.select :source, Contact.source_options, { prompt: "Choose a source" }, required: true, class: field_class %>
+    </div>
+    <div class="mt-4">
+      <%= form.label :tag_names, "Tags", class: label_class %>
+      <%= form.text_field :tag_names, value: @contact.tag_names, placeholder: "vip, weekend", class: field_class %>
+      <p class="mt-1 text-xs text-[#6a776f]">Type tags separated by commas. They show as chips on the Contacts table.</p>
+    </div>
+    <div class="mt-4">
+      <%= form.label :list_id, "List", class: label_class %>
+      <%= form.select :list_id, @lists.map { |list| [ list.name, list.id ] }, { include_blank: "No list" }, class: field_class %>
+    </div>
+    <div class="mt-4">
+      <%= form.label :attribute_pairs, "Custom attributes", class: label_class %>
+      <%= form.text_area :attribute_pairs, value: @contact.attribute_pairs, rows: 3, placeholder: "city=Kolkata\nplan=gold", class: field_class %>
+      <p class="mt-1 text-xs text-[#6a776f]">One attribute per line, as name=value.</p>
     </div>
   </div>
 
   <div class="flex flex-wrap gap-2">
     <%= form.submit "Save contact", class: btn_primary, data: { turbo_submits_with: "Saving…" } %>
-    <%= link_to "Cancel", contacts_inbox_path, class: btn_secondary %>
+    <%= link_to "Cancel", contacts_path, class: btn_secondary %>
   </div>
 <% end %>
