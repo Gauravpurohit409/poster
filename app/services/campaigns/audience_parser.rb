@@ -3,7 +3,7 @@ require "csv"
 module Campaigns
   class AudienceParser
     MAX_RECIPIENTS = 500
-    Result = Struct.new(:recipients, :errors, keyword_init: true)
+    Result = Struct.new(:recipients, :errors, :duplicates_removed, :invalid_numbers, keyword_init: true)
     Row = Struct.new(:phone, :parameters, keyword_init: true)
 
     def self.call(text:, file: nil)
@@ -18,16 +18,17 @@ module Campaigns
     def call
       rows = []
       errors = []
+      invalid_numbers = []
 
       if @file.respond_to?(:read)
         contents = @file.read
         contents = contents.dup.force_encoding("UTF-8") if contents.respond_to?(:force_encoding)
-        rows.concat(parse_csv(contents.to_s, errors))
+        rows.concat(parse_csv(contents.to_s, errors, invalid_numbers))
       end
 
       if @text.present?
         if csv_text?(@text)
-          rows.concat(parse_csv(@text, errors))
+          rows.concat(parse_csv(@text, errors, invalid_numbers))
         else
           @text.each_line do |line|
             next if line.strip.blank?
@@ -36,7 +37,7 @@ module Campaigns
             if PhoneNumbers.valid?(phone)
               rows << Row.new(phone: phone, parameters: {})
             else
-              errors << "#{line.strip} is not a phone number with a country code"
+              invalid_numbers << line.strip
             end
           end
         end
@@ -44,9 +45,10 @@ module Campaigns
 
       deduped = []
       seen = {}
+      duplicates_removed = 0
       rows.each do |row|
         if seen[row.phone]
-          errors << "#{row.phone} is listed more than once"
+          duplicates_removed += 1
           next
         end
         seen[row.phone] = true
@@ -54,7 +56,12 @@ module Campaigns
       end
 
       errors << "A campaign can include up to #{MAX_RECIPIENTS} people" if deduped.size > MAX_RECIPIENTS
-      Result.new(recipients: deduped, errors: errors.uniq)
+      Result.new(
+        recipients: deduped,
+        errors: errors.uniq,
+        duplicates_removed: duplicates_removed,
+        invalid_numbers: invalid_numbers.uniq
+      )
     end
 
     private
@@ -64,7 +71,7 @@ module Campaigns
       first.downcase.include?("phone") && first.include?(",")
     end
 
-    def parse_csv(raw, errors)
+    def parse_csv(raw, errors, invalid_numbers)
       table = CSV.parse(raw.to_s.sub("\uFEFF", ""), headers: true, skip_blanks: true)
       phone_header = table.headers.compact.find { |header| header.to_s.strip.casecmp("phone").zero? }
       if phone_header.nil?
@@ -73,11 +80,12 @@ module Campaigns
       end
 
       table.filter_map do |csv_row|
-        phone = PhoneNumbers.normalize(csv_row[phone_header])
+        raw_phone = csv_row[phone_header]
+        phone = PhoneNumbers.normalize(raw_phone)
         next if phone.blank?
 
         unless PhoneNumbers.valid?(phone)
-          errors << "#{csv_row[phone_header]} is not a phone number with a country code"
+          invalid_numbers << raw_phone.to_s.strip
           next
         end
 

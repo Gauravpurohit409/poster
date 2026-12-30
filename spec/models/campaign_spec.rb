@@ -48,6 +48,18 @@ RSpec.describe Campaign, type: :model do
     expect(small.high_failure_rate?).to be(false)
   end
 
+  it "accepts paused and stopped statuses used by the campaign list chips" do
+    user = create(:user)
+    template = create(:template, user: user, status: "approved")
+    paused = user.campaigns.new(name: "Paused send", template: template, status: "paused")
+    stopped = user.campaigns.new(name: "Stopped send", template: template, status: "stopped")
+
+    expect(paused).to be_valid
+    expect(stopped).to be_valid
+    expect(paused).to be_paused
+    expect(stopped).to be_stopped
+  end
+
   it "rejects a version B template of a different type" do
     user = create(:user)
     campaign = user.campaigns.new(

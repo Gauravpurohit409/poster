@@ -1,0 +1,29 @@
+<section class="mb-5" aria-label="Campaign results for the last 30 days">
+  <div class="mb-3 flex flex-wrap items-end justify-between gap-2">
+    <div>
+      <h2 class="text-sm font-semibold text-[#12352a]">Last 30 days</h2>
+      <p class="mt-1 text-xs text-[#6a776f]">Sent, delivered, read, and replied across this workspace. A 7, 30, or 90 day selector is still an open decision.</p>
+    </div>
+  </div>
+  <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="rounded-xl bg-white px-4 py-4 ring-1 ring-[#e2e8e4]">
+      <p class="text-xs font-medium uppercase tracking-wide text-[#6a776f]">Sent</p>
+      <p class="mt-2 text-2xl font-semibold"><%= number_with_delimiter(kpi[:sent]) %></p>
+    </div>
+    <div class="rounded-xl bg-white px-4 py-4 ring-1 ring-[#e2e8e4]">
+      <p class="text-xs font-medium uppercase tracking-wide text-[#6a776f]">Delivered</p>
+      <p class="mt-2 text-2xl font-semibold"><%= number_with_delimiter(kpi[:delivered]) %></p>
+      <p class="mt-1 text-sm text-[#5c6b63]"><%= kpi[:delivery_rate] %>% delivery rate</p>
+    </div>
+    <div class="rounded-xl bg-white px-4 py-4 ring-1 ring-[#e2e8e4]">
+      <p class="text-xs font-medium uppercase tracking-wide text-[#6a776f]">Read</p>
+      <p class="mt-2 text-2xl font-semibold"><%= number_with_delimiter(kpi[:read]) %></p>
+      <p class="mt-1 text-sm text-[#5c6b63]"><%= kpi[:read_rate] %>% read rate of delivered</p>
+    </div>
+    <div class="rounded-xl bg-white px-4 py-4 ring-1 ring-[#e2e8e4]">
+      <p class="text-xs font-medium uppercase tracking-wide text-[#6a776f]">Replied</p>
+      <p class="mt-2 text-2xl font-semibold"><%= number_with_delimiter(kpi[:replied]) %></p>
+      <p class="mt-1 text-sm text-[#5c6b63]"><%= kpi[:reply_rate] %>% reply rate · routed to Live Chat</p>
+    </div>
+  </div>
+</section>
