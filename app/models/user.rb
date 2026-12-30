@@ -15,6 +15,10 @@ class User < ApplicationRecord
   validates :name, presence: true, length: { maximum: 80 }
   validates :company, length: { maximum: 120 }, allow_blank: true
 
+  # Temporary: do not send Devise confirmation_instructions after signup.
+  # Production currently has no SMTP, so that mail raises and 500s the request.
+  before_create :skip_confirmation_notification!
+
   after_create :provision_whatsapp_account
 
   private
