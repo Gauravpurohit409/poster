@@ -13,8 +13,9 @@ demo.whatsapp_account.update!(display_phone: "+91 33 4000 2210") if demo.whatsap
 WhatsappProfile.ensure_for(demo.whatsapp_account)
 
 def seed_template(user, attributes)
-  template = user.templates.find_or_initialize_by(name: attributes.fetch(:name), language: attributes.fetch(:language, "en_US"))
-  template.update!(attributes.merge(user: user))
+  project = user.primary_project
+  template = project.templates.find_or_initialize_by(name: attributes.fetch(:name), language: attributes.fetch(:language, "en_US"))
+  template.update!(attributes.merge(user: user, project: project))
   template
 end
 
@@ -82,7 +83,7 @@ seed_template(demo, {
   rejection_reason: nil
 })
 
-saturday = demo.campaigns.find_or_initialize_by(name: "Saturday pickup reminders")
+saturday = demo.primary_project.campaigns.find_or_initialize_by(name: "Saturday pickup reminders")
 saturday.update!(
   template: order_ready,
   status: "completed",
@@ -116,7 +117,7 @@ saturday.update!(
   )
 end
 
-restock = demo.campaigns.find_or_initialize_by(name: "Evening restock ping")
+restock = demo.primary_project.campaigns.find_or_initialize_by(name: "Evening restock ping")
 restock.update!(
   template: order_ready,
   status: "draft",

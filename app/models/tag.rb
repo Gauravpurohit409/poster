@@ -11,7 +11,7 @@ class Tag < ApplicationRecord
     cleaned = name.to_s.strip
     return if cleaned.blank?
 
-    project ||= user&.primary_project
+    project = Project.resolve_scope(user: user, project: project)
     project.tags.where("LOWER(name) = ?", cleaned.downcase).first || project.tags.create!(name: cleaned, user: project.owner)
   end
 

@@ -49,7 +49,7 @@ class Consent < ApplicationRecord
   end
 
   def self.resolve_scope(user, project)
-    project ||= user&.primary_project
+    project = Project.resolve_scope(user: user, project: project)
     user ||= project&.owner
     [ project, user ]
   end

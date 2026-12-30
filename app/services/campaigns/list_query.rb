@@ -32,7 +32,7 @@ module Campaigns
 
     def initialize(user, params = nil, project: nil, **filters)
       @user = user
-      @project = project || user.primary_project
+      @project = Project.resolve_scope(user: user, project: project)
       @params = params.presence || filters
     end
 
@@ -186,11 +186,11 @@ module Campaigns
 
     def kpi
       window_start = KPI_WINDOW_DAYS.days.ago
-      campaigns = @user.campaigns.where("campaigns.created_at >= ?", window_start)
+      campaigns = @project.campaigns.where("campaigns.created_at >= ?", window_start)
       sent = campaigns.sum(:sent_count)
       delivered = campaigns.sum(:delivered_count)
       read = campaigns.sum(:read_count)
-      replied = @user.inbound_messages.where("inbound_messages.received_at >= ?", window_start).count
+      replied = @project.inbound_messages.where("inbound_messages.received_at >= ?", window_start).count
 
       {
         window_days: KPI_WINDOW_DAYS,

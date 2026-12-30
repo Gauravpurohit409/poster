@@ -11,7 +11,7 @@ module ProjectScoped
   private
 
   def assign_project_and_owner
-    self.project ||= user&.primary_project
+    self.project ||= Project.resolve_scope(user: user)
     self.user ||= project&.owner
   end
 end

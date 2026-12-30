@@ -16,6 +16,7 @@ Rails.application.routes.draw do
   delete "manage/lists/:id", to: "manage#destroy_list"
   post "manage/attributes", to: "manage#create_attribute", as: :manage_attributes
   patch "manage/attributes/:id", to: "manage#update_attribute", as: :manage_attribute
+  patch "manage/attributes/:id/move", to: "manage#move_attribute", as: :move_manage_attribute
   delete "manage/attributes/:id", to: "manage#destroy_attribute"
   post "manage/invites", to: "manage#invite", as: :manage_invites
   patch "manage/members/:id", to: "manage#update_member", as: :manage_member

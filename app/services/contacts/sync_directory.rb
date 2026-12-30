@@ -8,7 +8,7 @@ module Contacts
       if scope.is_a?(Project)
         @project = scope
       else
-        @project = scope.primary_project
+        @project = Project.resolve_scope(user: scope)
       end
     end
 

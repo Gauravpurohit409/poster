@@ -1,7 +1,7 @@
 module Campaigns
   class Wizard
     def initialize(campaign:, params:, user: nil, project: nil)
-      @project = project || user&.primary_project || campaign.project
+      @project = Project.resolve_scope(user: user, project: project) || campaign.project
       @user = user || @project&.owner
       @campaign = campaign
       @params = params

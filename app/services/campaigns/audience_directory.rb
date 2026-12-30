@@ -8,7 +8,7 @@ module Campaigns
     Entry = Struct.new(:phone, :name, :opted_in, :opted_out, :blocked, :source, keyword_init: true)
 
     def initialize(user = nil, project: nil)
-      @project = project || user&.primary_project
+      @project = Project.resolve_scope(user: user, project: project)
       @user = user || @project&.owner
     end
 

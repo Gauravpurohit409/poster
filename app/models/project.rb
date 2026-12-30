@@ -16,6 +16,20 @@ class Project < ApplicationRecord
 
   validates :name, presence: true, length: { maximum: 120 }
 
+  WORKSPACE_OWNER_TABLES = %w[campaigns consents contact_lists contacts marketing_suppressions tags templates whatsapp_accounts].freeze
+
+  def self.resolve_scope(user: nil, project: nil)
+    return project if project.present?
+    return if user.nil?
+
+    memberships = user.memberships.limit(2).to_a
+    if memberships.size > 1
+      raise ArgumentError, "project is required when the user belongs to more than one project"
+    end
+
+    memberships.first&.project
+  end
+
   def owner
     owners.order(:id).first&.user
   end
@@ -36,6 +50,32 @@ class Project < ApplicationRecord
     create_whatsapp_account!(demo_mode: true, user: owner) unless whatsapp_account
     OptSetting.ensure_for!(self)
     self
+  end
+
+  def workspace_owned_by?(user_id)
+    return false if user_id.blank?
+
+    WORKSPACE_OWNER_TABLES.any? do |table|
+      records = table == "whatsapp_accounts" ? whatsapp_account : public_send(table)
+      if records.respond_to?(:where)
+        records.where(user_id: user_id).exists?
+      else
+        records&.user_id == user_id
+      end
+    end
+  end
+
+  def reassign_workspace_owner!(owner_id)
+    return if owner_id.blank?
+
+    WORKSPACE_OWNER_TABLES.each do |table|
+      records = table == "whatsapp_accounts" ? whatsapp_account : public_send(table)
+      if records.respond_to?(:update_all)
+        records.update_all(user_id: owner_id)
+      elsif records
+        records.update_columns(user_id: owner_id)
+      end
+    end
   end
 
   def disconnect_from_meta

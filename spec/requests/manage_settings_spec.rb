@@ -64,6 +64,20 @@ RSpec.describe "Manage settings and teams", type: :request do
     expect(user.primary_project.outbound_messages.last.body).to eq("We are open")
   end
 
+  it "reorders attributes on Manage" do
+    user = create(:user)
+    project = user.primary_project
+    city = project.contact_attribute_definitions.create!(key: "city", label: "City", position: 0)
+    area = project.contact_attribute_definitions.create!(key: "area", label: "Area", position: 1)
+    sign_in user
+
+    patch move_manage_attribute_path(area), params: { direction: "up" }
+
+    expect(response).to redirect_to(manage_path(anchor: "attributes"))
+    expect(project.contact_attribute_definitions.order(:position, :id).map(&:key)).to eq(%w[area city])
+    expect(city.reload.position).to eq(1)
+  end
+
   it "creates another project for the signed-in user" do
     user = create(:user)
     sign_in user

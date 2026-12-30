@@ -94,7 +94,11 @@
             <input type="text" name="label" value="<%= definition.label %>" maxlength="80" class="rounded-lg border border-[#d7e0db] px-3 py-2 text-sm">
             <button type="submit" class="<%= btn_secondary %>">Save label</button>
           <% end %>
-          <%= button_to "Delete", manage_attribute_path(definition), method: :delete, class: btn_danger, form: { data: { turbo_confirm: "Delete this attribute and its values?" } } %>
+          <div class="flex flex-wrap gap-2">
+            <%= button_to "Up", move_manage_attribute_path(definition), method: :patch, params: { direction: "up" }, class: btn_secondary, disabled: definition == @attributes.first %>
+            <%= button_to "Down", move_manage_attribute_path(definition), method: :patch, params: { direction: "down" }, class: btn_secondary, disabled: definition == @attributes.last %>
+            <%= button_to "Delete", manage_attribute_path(definition), method: :delete, class: btn_danger, form: { data: { turbo_confirm: "Delete this attribute and its values?" } } %>
+          </div>
         </li>
       <% end %>
     </ul>

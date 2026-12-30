@@ -8,7 +8,7 @@ module Contacts
     end
 
     def initialize(params:, user: nil, project: nil)
-      @project = project || user&.primary_project
+      @project = Project.resolve_scope(user: user, project: project)
       @user = user || @project&.owner
       @params = params
     end

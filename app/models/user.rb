@@ -3,6 +3,7 @@ class User < ApplicationRecord
          :recoverable, :rememberable, :validatable,
          :confirmable, :lockable
 
+  before_destroy :reassign_sender_and_invites
   before_destroy :disconnect_owned_projects
   before_destroy :release_or_remove_projects
 
@@ -74,27 +75,42 @@ class User < ApplicationRecord
     end
   end
 
+  def reassign_sender_and_invites
+    OutboundMessage.where(user_id: id).update_all(user_id: nil)
+    ProjectInvite.where(invited_by_id: id).find_each do |invite|
+      successor_id = invite.project.owners.where.not(user_id: id).order(:id).pick(:user_id)
+      if successor_id
+        invite.update_columns(invited_by_id: successor_id)
+      else
+        invite.destroy!
+      end
+    end
+  end
+
   def release_or_remove_projects
     memberships.includes(:project).find_each do |membership|
       project = membership.project
       if membership.owner? && project.owners.count == 1
         project.destroy!
-      elsif membership.owner?
-        successor = project.owners.where.not(user_id: id).order(:id).first
-        reassign_workspace_owner(project, successor.user_id) if successor
+      else
+        successor_id = project.owners.where.not(user_id: id).order(:id).pick(:user_id)
+        project.reassign_workspace_owner!(successor_id) if successor_id && project.workspace_owned_by?(id)
       end
     end
+    reassign_orphaned_workspace_rows
   end
 
-  def reassign_workspace_owner(project, owner_id)
-    %w[campaigns consents contact_lists contacts marketing_suppressions tags templates whatsapp_accounts].each do |table|
-      project.public_send(table == "whatsapp_accounts" ? :whatsapp_account : table).then do |records|
-        if records.respond_to?(:update_all)
-          records.update_all(user_id: owner_id)
-        elsif records
-          records.update_columns(user_id: owner_id)
-        end
-      end
+  def reassign_orphaned_workspace_rows
+    project_ids = []
+    [ Campaign, Consent, ContactList, Contact, MarketingSuppression, Tag, Template, WhatsappAccount ].each do |model|
+      project_ids.concat(model.where(user_id: id).distinct.pluck(:project_id))
+    end
+
+    Project.where(id: project_ids.uniq).find_each do |project|
+      successor_id = project.owner_id
+      next if successor_id.blank? || successor_id == id
+
+      project.reassign_workspace_owner!(successor_id)
     end
   end
 end

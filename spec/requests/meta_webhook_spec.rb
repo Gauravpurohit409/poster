@@ -46,6 +46,7 @@ RSpec.describe "Meta webhook", type: :request do
 
   it "stores a template status event" do
     template = create(:template, status: "pending", meta_template_id: "555")
+    template.project.whatsapp_account.update!(waba_id: "waba")
     payload = {
       entry: [
         {

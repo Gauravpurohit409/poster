@@ -22,7 +22,7 @@ module Campaigns
 
     def initialize(source:, text:, file:, contact_selection:, contact_phones:, tag_id:, list_id:, user: nil, project: nil)
       @user = user
-      @project = project || user&.primary_project
+      @project = Project.resolve_scope(user: user, project: project)
       @source = SOURCES.include?(source.to_s) ? source.to_s : inferred_source(text, file)
       @text = text
       @file = file

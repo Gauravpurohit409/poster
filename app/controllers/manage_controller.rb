@@ -67,6 +67,17 @@ class ManageController < ApplicationController
     redirect_to manage_path(anchor: "attributes"), notice: "Attribute deleted."
   end
 
+  def move_attribute
+    definition = current_project.contact_attribute_definitions.find(params[:id])
+    neighbor = attribute_neighbor(definition, params[:direction])
+    if neighbor
+      definition.position, neighbor.position = neighbor.position, definition.position
+      definition.save!
+      neighbor.save!
+    end
+    redirect_to manage_path(anchor: "attributes")
+  end
+
   def invite
     require_owner!
     return if performed?
@@ -104,7 +115,12 @@ class ManageController < ApplicationController
       return
     end
 
+    removed_user_id = membership.user_id
     membership.destroy!
+    successor_id = current_project.owner_id
+    if successor_id && current_project.workspace_owned_by?(removed_user_id)
+      current_project.reassign_workspace_owner!(successor_id)
+    end
     redirect_to manage_path(anchor: "team"), notice: "Member removed."
   end
 
@@ -131,6 +147,15 @@ class ManageController < ApplicationController
 
   def attribute_params
     params.permit(:key, :label, :position)
+  end
+
+  def attribute_neighbor(definition, direction)
+    ordered = current_project.contact_attribute_definitions.order(:position, :id).to_a
+    index = ordered.index(definition)
+    return if index.nil?
+    return ordered[index - 1] if direction.to_s == "up" && index.positive?
+
+    ordered[index + 1] unless direction.to_s == "up"
   end
 
   def save_and_return(record, notice, anchor)
