@@ -1,0 +1,160 @@
+<% content_for :title, "Manage — #{app_name}" %>
+<% content_for :heading, "Manage" %>
+<% content_for :subheading, "Opt-in and opt-out, tags, lists, user attributes, and the team for #{current_project.name}." %>
+
+<div class="space-y-6">
+  <section id="opt" class="rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6">
+    <h2 class="text-lg font-semibold">Opt-in and opt-out</h2>
+    <p class="mt-1 text-sm text-[#6a776f]">Matching stays on. The toggles control the confirmation reply. Built-in keywords stay.</p>
+    <%= form_with url: manage_opt_settings_path, method: :patch, class: "mt-4 grid gap-5 lg:grid-cols-2" do %>
+      <div class="space-y-3">
+        <label class="flex items-center gap-2 text-sm font-medium">
+          <input type="hidden" name="opt_setting[opt_out_reply_enabled]" value="0">
+          <input type="checkbox" name="opt_setting[opt_out_reply_enabled]" value="1" <%= "checked" if @opt_setting.opt_out_reply_enabled? %>>
+          Send an opt-out confirmation
+        </label>
+        <label class="block text-sm font-medium">Opt-out keywords
+          <textarea name="opt_setting[opt_out_keywords]" rows="4" class="<%= field_class %>"><%= @opt_setting.opt_out_keywords.join("\n") %></textarea>
+        </label>
+        <label class="block text-sm font-medium">Opt-out reply
+          <textarea name="opt_setting[opt_out_reply]" rows="3" maxlength="1024" class="<%= field_class %>"><%= @opt_setting.opt_out_reply %></textarea>
+        </label>
+      </div>
+      <div class="space-y-3">
+        <label class="flex items-center gap-2 text-sm font-medium">
+          <input type="hidden" name="opt_setting[opt_in_reply_enabled]" value="0">
+          <input type="checkbox" name="opt_setting[opt_in_reply_enabled]" value="1" <%= "checked" if @opt_setting.opt_in_reply_enabled? %>>
+          Send an opt-in confirmation
+        </label>
+        <label class="block text-sm font-medium">Opt-in keywords
+          <textarea name="opt_setting[opt_in_keywords]" rows="4" class="<%= field_class %>"><%= @opt_setting.opt_in_keywords.join("\n") %></textarea>
+        </label>
+        <label class="block text-sm font-medium">Opt-in reply
+          <textarea name="opt_setting[opt_in_reply]" rows="3" maxlength="1024" class="<%= field_class %>"><%= @opt_setting.opt_in_reply %></textarea>
+        </label>
+      </div>
+      <div class="lg:col-span-2">
+        <button type="submit" class="<%= btn_primary %>">Save opt settings</button>
+      </div>
+    <% end %>
+  </section>
+
+  <section id="tags" class="rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6">
+    <h2 class="text-lg font-semibold">Tags</h2>
+    <%= form_with url: manage_tags_path, class: "mt-4 flex flex-wrap gap-2" do %>
+      <input type="text" name="name" required maxlength="40" placeholder="vip" class="rounded-lg border border-[#d7e0db] px-3 py-2 text-sm">
+      <button type="submit" class="<%= btn_secondary %>">Add tag</button>
+    <% end %>
+    <ul class="mt-4 divide-y divide-[#eef2f0]">
+      <% @tags.each do |tag| %>
+        <li class="flex flex-wrap items-center justify-between gap-3 py-3">
+          <%= form_with url: manage_tag_path(tag), method: :patch, class: "flex flex-wrap items-center gap-2" do %>
+            <input type="text" name="name" value="<%= tag.name %>" maxlength="40" class="rounded-lg border border-[#d7e0db] px-3 py-2 text-sm">
+            <span class="text-xs text-[#6a776f]"><%= pluralize(tag.contacts.count, "contact") %></span>
+            <button type="submit" class="<%= btn_secondary %>">Rename</button>
+          <% end %>
+          <%= button_to "Delete", manage_tag_path(tag), method: :delete, class: btn_danger, form: { data: { turbo_confirm: "Delete this tag? Contacts stay." } } %>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+
+  <section id="lists" class="rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6">
+    <h2 class="text-lg font-semibold">Lists</h2>
+    <%= form_with url: manage_lists_path, class: "mt-4 flex flex-wrap gap-2" do %>
+      <input type="text" name="name" required maxlength="80" placeholder="Weekend buyers" class="rounded-lg border border-[#d7e0db] px-3 py-2 text-sm">
+      <button type="submit" class="<%= btn_secondary %>">Add list</button>
+    <% end %>
+    <ul class="mt-4 divide-y divide-[#eef2f0]">
+      <% @lists.each do |list| %>
+        <li class="flex flex-wrap items-center justify-between gap-3 py-3">
+          <%= form_with url: manage_list_path(list), method: :patch, class: "flex flex-wrap items-center gap-2" do %>
+            <input type="text" name="name" value="<%= list.name %>" maxlength="80" class="rounded-lg border border-[#d7e0db] px-3 py-2 text-sm">
+            <span class="text-xs text-[#6a776f]"><%= pluralize(list.contacts.count, "contact") %></span>
+            <button type="submit" class="<%= btn_secondary %>">Rename</button>
+          <% end %>
+          <%= button_to "Delete", manage_list_path(list), method: :delete, class: btn_danger, form: { data: { turbo_confirm: "Delete this list? Contacts stay." } } %>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+
+  <section id="attributes" class="rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6">
+    <h2 class="text-lg font-semibold">User attributes</h2>
+    <%= form_with url: manage_attributes_path, class: "mt-4 flex flex-wrap gap-2" do %>
+      <input type="text" name="key" required maxlength="40" placeholder="city" class="rounded-lg border border-[#d7e0db] px-3 py-2 text-sm">
+      <input type="text" name="label" maxlength="80" placeholder="City" class="rounded-lg border border-[#d7e0db] px-3 py-2 text-sm">
+      <button type="submit" class="<%= btn_secondary %>">Add attribute</button>
+    <% end %>
+    <ul class="mt-4 divide-y divide-[#eef2f0]">
+      <% @attributes.each do |definition| %>
+        <li class="flex flex-wrap items-center justify-between gap-3 py-3">
+          <%= form_with url: manage_attribute_path(definition), method: :patch, class: "flex flex-wrap items-center gap-2" do %>
+            <span class="text-sm font-medium"><%= definition.key %></span>
+            <input type="text" name="label" value="<%= definition.label %>" maxlength="80" class="rounded-lg border border-[#d7e0db] px-3 py-2 text-sm">
+            <button type="submit" class="<%= btn_secondary %>">Save label</button>
+          <% end %>
+          <%= button_to "Delete", manage_attribute_path(definition), method: :delete, class: btn_danger, form: { data: { turbo_confirm: "Delete this attribute and its values?" } } %>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+
+  <section id="team" class="rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6">
+    <h2 class="text-lg font-semibold">Team</h2>
+    <p class="mt-1 text-sm text-[#6a776f]"><%= owner? ? "Invite people and assign owner, manager, or agent." : "Managers can see the team. Only an owner can invite people or change roles." %></p>
+    <% if owner? %>
+      <%= form_with url: manage_invites_path, class: "mt-4 flex flex-wrap gap-2" do %>
+        <input type="email" name="email" required placeholder="teammate@example.com" class="rounded-lg border border-[#d7e0db] px-3 py-2 text-sm">
+        <select name="role" class="rounded-lg border border-[#d7e0db] px-3 py-2 text-sm">
+          <option value="agent">Agent</option>
+          <option value="manager">Manager</option>
+          <option value="owner">Owner</option>
+        </select>
+        <button type="submit" class="<%= btn_primary %>">Create invite</button>
+      <% end %>
+    <% end %>
+    <ul class="mt-4 divide-y divide-[#eef2f0]">
+      <% @memberships.each do |membership| %>
+        <li class="flex flex-wrap items-center justify-between gap-3 py-3">
+          <div>
+            <p class="text-sm font-medium"><%= membership.user.name %></p>
+            <p class="text-xs text-[#6a776f]"><%= membership.user.email %> · <%= membership.role %></p>
+          </div>
+          <% if owner? %>
+            <div class="flex flex-wrap gap-2">
+              <%= form_with url: manage_member_path(membership), method: :patch, class: "flex gap-2" do %>
+                <select name="role" class="rounded-lg border border-[#d7e0db] px-3 py-2 text-sm">
+                  <% Membership::ROLES.each do |role| %>
+                    <option value="<%= role %>" <%= "selected" if membership.role == role %>><%= role %></option>
+                  <% end %>
+                </select>
+                <button type="submit" class="<%= btn_secondary %>">Save role</button>
+              <% end %>
+              <%= button_to "Remove", manage_member_path(membership), method: :delete, class: btn_danger %>
+            </div>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+    <% if @invites.any? %>
+      <h3 class="mt-5 text-sm font-semibold">Pending invites</h3>
+      <ul class="mt-2 space-y-2">
+        <% @invites.each do |invite| %>
+          <li class="rounded-lg bg-[#f7faf8] px-3 py-2 text-sm">
+            <p><%= invite.email %> · <%= invite.role %></p>
+            <p class="mt-1 break-all text-xs text-[#3d4a44]"><%= invite_url(invite.token) %></p>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </section>
+
+  <% if owner? %>
+    <section class="rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6">
+      <h2 class="text-lg font-semibold">Delete project</h2>
+      <p class="mt-1 text-sm text-[#6a776f]">Only an owner can delete this project and its WhatsApp connection, contacts, and campaigns.</p>
+      <%= button_to "Delete project", project_path(current_project), method: :delete, class: "#{btn_danger} mt-4", form: { data: { turbo_confirm: "Delete this project and all of its data?" } } %>
+    </section>
+  <% end %>
+</div>

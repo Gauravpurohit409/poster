@@ -72,7 +72,7 @@ module Campaigns
     end
 
     def self.replied_phones(campaign)
-      account = campaign.user.whatsapp_account
+      account = campaign.whatsapp_account
       return [] if account.nil?
 
       phones = campaign.recipients.distinct.pluck(:phone_number)

@@ -1,10 +1,12 @@
 class SettingsController < ApplicationController
+  before_action :require_manager!
+
   def show
-    @account = current_user.whatsapp_account
+    @account = current_project.whatsapp_account
   end
 
   def update
-    @account = current_user.whatsapp_account
+    @account = current_project.whatsapp_account
     if params.dig(:whatsapp_account, :demo_mode).to_s == "0"
       @account.errors.add(:base, "Use Embedded Signup to connect a live WhatsApp account.")
       render :show, status: :unprocessable_entity
@@ -23,7 +25,7 @@ class SettingsController < ApplicationController
   end
 
   def connect
-    @account = current_user.whatsapp_account
+    @account = current_project.whatsapp_account
     unless Meta::AppConfig.embedded_signup_ready?
       @account.errors.add(:base, "Embedded Signup is not configured")
       render :show, status: :unprocessable_entity
@@ -44,7 +46,7 @@ class SettingsController < ApplicationController
   end
 
   def disconnect
-    @account = current_user.whatsapp_account
+    @account = current_project.whatsapp_account
     if Meta::EmbeddedSignup.disconnect(account: @account)
       redirect_to settings_path, notice: "WhatsApp disconnected."
     else

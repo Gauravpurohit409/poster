@@ -1,15 +1,19 @@
 module Contacts
   class SyncDirectory
-    def self.call(user)
-      new(user).call
+    def self.call(scope)
+      new(scope).call
     end
 
-    def initialize(user)
-      @user = user
+    def initialize(scope)
+      if scope.is_a?(Project)
+        @project = scope
+      else
+        @project = scope.primary_project
+      end
     end
 
     def call
-      consents = @user.consents.to_a
+      consents = @project.consents.to_a
       inbound = inbound_last_seen
       recipients = recipient_numbers
 
@@ -33,18 +37,18 @@ module Contacts
     private
 
     def inbound_last_seen
-      @user.inbound_messages.group(:from_number).maximum(:received_at)
+      @project.inbound_messages.group(:from_number).maximum(:received_at)
     end
 
     def recipient_numbers
-      CampaignRecipient.joins(:campaign).where(campaigns: { user_id: @user.id }).distinct.pluck(:phone_number)
+      CampaignRecipient.joins(:campaign).where(campaigns: { project_id: @project.id }).distinct.pluck(:phone_number)
     end
 
     def upsert(phone_number:, source:, last_seen_at:)
       number = PhoneNumbers.normalize(phone_number)
       return unless PhoneNumbers.valid?(number)
 
-      contact = @user.contacts.find_or_initialize_by(phone_number: number)
+      contact = @project.contacts.find_or_initialize_by(phone_number: number)
       contact.source = source if contact.new_record?
       contact.source = "manual_entry" if contact.source.blank?
       if last_seen_at.present? && (contact.last_seen_at.blank? || last_seen_at > contact.last_seen_at)

@@ -84,7 +84,8 @@ module ApplicationHelper
       contacts: "M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 19c0-2.8 2.2-5 5-5s5 2.2 5 5H3zm10 0c0-1.5.6-2.9 1.6-3.9A5 5 0 0 1 21 19h-8z",
       templates: "M6 4h9l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm8 1.5V10h4.5",
       connection: "M8 4h8a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm4 14h.01",
-      profile: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 8c0-3.3 3.1-6 7-6s7 2.7 7 6"
+      profile: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 8c0-3.3 3.1-6 7-6s7 2.7 7 6",
+      manage: "M4 7h16M4 12h16M4 17h10"
     }
     tag.svg(viewBox: "0 0 24 24", class: "h-4 w-4 shrink-0", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "aria-hidden": true) do
       tag.path(d: paths.fetch(name), "stroke-linecap": "round", "stroke-linejoin": "round")
@@ -92,10 +93,10 @@ module ApplicationHelper
   end
 
   def workspace_contacts
-    contacts = current_user.contacts.order(:name, :phone_number).to_a
-    consents = current_user.consents.order(consented_at: :desc).to_a
-    inbound_numbers = current_user.inbound_messages.distinct.pluck(:from_number)
-    recipient_numbers = CampaignRecipient.joins(:campaign).where(campaigns: { user_id: current_user.id }).distinct.pluck(:phone_number)
+    contacts = current_project.contacts.order(:name, :phone_number).to_a
+    consents = current_project.consents.order(consented_at: :desc).to_a
+    inbound_numbers = current_project.inbound_messages.distinct.pluck(:from_number)
+    recipient_numbers = CampaignRecipient.joins(:campaign).where(campaigns: { project_id: current_project.id }).distinct.pluck(:phone_number)
 
     contact_numbers = contacts.map(&:phone_number)
     remaining_consents = consents.reject { |consent| contact_numbers.include?(consent.phone_number) }

@@ -15,7 +15,7 @@ module Templates
       end
       return false unless @template.valid?(:submit)
 
-      account = @template.user.whatsapp_account
+      account = @template.project.whatsapp_account
       if account && !account.demo_mode? && !account.live?
         return fail_with("This WhatsApp account is restricted or has lost its credentials, so templates cannot be submitted. Check the notice under Connection.")
       end

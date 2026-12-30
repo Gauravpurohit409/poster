@@ -1,4 +1,4 @@
-<% account = current_user.whatsapp_account %>
+<% account = current_project.whatsapp_account %>
 <% quality = account.quality_rating.presence || "Not rated yet" %>
 <% tier = account.messaging_limit.presence || "Tier not set" %>
 <section class="mb-5 rounded-xl bg-white p-4 ring-1 ring-[#e2e8e4] sm:p-5" aria-label="Campaign compliance">

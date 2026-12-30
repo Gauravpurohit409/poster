@@ -1,25 +1,30 @@
 <% content_for :title, "Contacts — #{app_name}" %>
 <% content_for :heading, "Contacts" %>
-<% content_for :subheading, "Select an audience, tag and list people, and keep opted-out or blocked contacts out of every send." %>
+<% content_for :subheading, agent? ? "Find a person and update their attribute values. Name and phone stay visible." : "Select an audience, tag and list people, and keep opted-out or blocked contacts out of every send." %>
 <% content_for :actions do %>
-  <%= link_to "Import CSV", import_contacts_path, class: btn_secondary %>
-  <%= link_to "Export", export_contacts_path(request.query_parameters.slice("q", "filters", "list_id")), class: btn_secondary %>
-  <%= link_to "Add contact", new_contact_path, class: btn_secondary %>
-  <%= link_to "Launch campaign", new_campaign_path, class: btn_primary %>
+  <% if manager? %>
+    <%= link_to "Import CSV", import_contacts_path, class: btn_secondary %>
+    <%= link_to "Export", export_contacts_path(request.query_parameters.slice("q", "filters", "list_id")), class: btn_secondary %>
+    <%= link_to "Add contact", new_contact_path, class: btn_secondary %>
+    <%= link_to "Launch campaign", new_campaign_path, class: btn_primary %>
+  <% end %>
 <% end %>
 
 <% if @total_contacts.zero? %>
   <div class="rounded-xl bg-white px-6 py-12 text-center ring-1 ring-[#e2e8e4]">
     <h2 class="text-xl font-semibold">No contacts yet</h2>
     <p class="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#5c6b63]">Add a contact by hand, import a CSV, launch a campaign with an opted-in list, or wait for a customer reply. Those numbers will show up here.</p>
-    <div class="mt-6 flex flex-wrap justify-center gap-2">
-      <%= link_to "Add contact", new_contact_path, class: btn_primary %>
-      <%= link_to "Import CSV", import_contacts_path, class: btn_secondary %>
-    </div>
+    <% if manager? %>
+      <div class="mt-6 flex flex-wrap justify-center gap-2">
+        <%= link_to "Add contact", new_contact_path, class: btn_primary %>
+        <%= link_to "Import CSV", import_contacts_path, class: btn_secondary %>
+      </div>
+    <% end %>
   </div>
 <% else %>
   <div data-controller="contact-selection">
-  <div class="grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
+  <div class="grid gap-5 <%= "lg:grid-cols-[220px_minmax(0,1fr)]" if manager? %>">
+    <% if manager? %>
     <aside class="space-y-4">
       <section class="rounded-xl bg-white p-4 ring-1 ring-[#e2e8e4]">
         <h2 class="text-sm font-semibold">Lists</h2>
@@ -55,6 +60,7 @@
         <% end %>
       </section>
     </aside>
+    <% end %>
 
     <div>
       <div class="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -73,6 +79,7 @@
         <p class="mb-3 text-sm text-[#5c6b63]"><%= pluralize(@filters.size, "filter") %> applied. <%= link_to "Clear filters", contacts_path(list_id: params[:list_id], q: params[:q]), class: "font-medium text-[#128c4a]" %></p>
       <% end %>
 
+      <% if manager? %>
       <div class="mb-3 hidden items-center justify-between gap-3 rounded-xl bg-[#12352a] px-4 py-3 text-sm text-white" data-contact-selection-target="bar" role="status">
         <p><span data-contact-selection-target="count">0</span> selected</p>
         <div class="flex flex-wrap gap-2">
@@ -101,16 +108,24 @@
         <input type="hidden" name="bulk_action" value="export">
         <div data-contact-selection-target="exportIds"></div>
       <% end %>
+      <% end %>
 
       <div class="overflow-x-auto rounded-xl bg-white ring-1 ring-[#e2e8e4]">
         <table class="min-w-full text-left text-sm">
           <thead class="border-b border-[#e2e8e4] bg-[#f7faf8] text-xs uppercase tracking-wide text-[#6a776f]">
             <tr>
+              <% if manager? %>
               <th class="px-3 py-3">
                 <input type="checkbox" data-contact-selection-target="selectPage" data-action="contact-selection#togglePage" aria-label="Select contacts on this page">
               </th>
+              <% end %>
               <th class="px-3 py-3">Contact</th>
-              <th class="px-3 py-3">Tags</th>
+              <% if manager? %>
+                <th class="px-3 py-3">Tags</th>
+              <% end %>
+              <% @definitions.first(4).each do |definition| %>
+                <th class="px-3 py-3"><%= definition.label %></th>
+              <% end %>
               <th class="px-3 py-3">Source</th>
               <th class="px-3 py-3">Status</th>
               <th class="px-3 py-3">Last seen</th>
@@ -119,15 +134,18 @@
           <tbody>
             <% @contacts.each do |contact| %>
               <tr class="border-b border-[#eef2f0]">
+                <% if manager? %>
                 <td class="px-3 py-3">
                   <input type="checkbox" value="<%= contact.id %>" data-contact-selection-target="row" data-action="contact-selection#toggle" aria-label="Select <%= contact.display_name %>">
                 </td>
+                <% end %>
                 <td class="px-3 py-3">
-                  <span class="block font-medium"><%= contact.display_name %></span>
+                  <%= link_to contact.display_name, edit_contact_path(contact), class: "block font-medium text-[#0e733c]" %>
                   <% if contact.name.present? %>
                     <span class="block text-xs text-[#5c6b63]"><%= contact.phone_number %></span>
                   <% end %>
                 </td>
+                <% if manager? %>
                 <td class="px-3 py-3">
                   <span class="flex flex-wrap gap-1">
                     <% contact.tags.each do |tag| %>
@@ -135,6 +153,10 @@
                     <% end %>
                   </span>
                 </td>
+                <% end %>
+                <% @definitions.first(4).each do |definition| %>
+                  <td class="px-3 py-3 text-[#3d4a44]"><%= contact.attribute_value(definition.key).presence || "—" %></td>
+                <% end %>
                 <td class="px-3 py-3 text-[#3d4a44]"><%= contact.source_label %></td>
                 <td class="px-3 py-3">
                   <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium <%= contact.status_key == "opted_in" ? "bg-[#e5f6ec] text-[#0f7a3e]" : contact.status_key == "seen" ? "bg-[#eef2f0] text-[#4d5b54]" : "bg-[#fde8e4] text-[#9f2d2d]" %>"><%= contact.status_label %></span>
@@ -167,6 +189,7 @@
 
   <%= render "shared/contact_filter_builder", tags: @tags, lists: @lists, filters: @filters, form_path: contacts_path %>
 
+  <% if manager? %>
   <dialog id="add-to-list-dialog" class="m-auto w-[min(28rem,calc(100%-2rem))] rounded-xl bg-white p-5 shadow-xl ring-1 ring-[#e2e8e4] backdrop:bg-[#12352a]/40" data-controller="dialog" aria-labelledby="add-to-list-title">
     <h2 id="add-to-list-title" class="text-lg font-semibold">Add to list</h2>
     <%= form_with url: bulk_contacts_path, class: "mt-4 space-y-3", id: "contact-list-form" do %>
@@ -208,5 +231,6 @@
       </div>
     <% end %>
   </dialog>
+  <% end %>
   </div>
 <% end %>

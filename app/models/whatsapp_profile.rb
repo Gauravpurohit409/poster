@@ -49,7 +49,7 @@ class WhatsappProfile < ApplicationRecord
   end
 
   def shown_display_name
-    display_name.presence || whatsapp_account.business_name.presence || whatsapp_account.user.company.presence || "Business"
+    display_name.presence || whatsapp_account.business_name.presence || whatsapp_account.project&.name.presence || whatsapp_account.user.company.presence || "Business"
   end
 
   def picture_src
@@ -69,7 +69,7 @@ class WhatsappProfile < ApplicationRecord
   end
 
   def self.demo_defaults(account)
-    name = account.business_name.presence || account.user.company.presence || account.user.name
+    name = account.business_name.presence || account.project&.name.presence || account.user.company.presence || account.user.name
     {
       about: "Fresh groceries, packed for pickup.",
       address: "12 Park Street, Kolkata",

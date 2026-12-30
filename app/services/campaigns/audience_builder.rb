@@ -6,9 +6,10 @@ module Campaigns
       keyword_init: true
     )
 
-    def self.call(user:, source:, text: nil, file: nil, contact_selection: nil, contact_phones: nil, tag_id: nil, list_id: nil)
+    def self.call(source:, user: nil, project: nil, text: nil, file: nil, contact_selection: nil, contact_phones: nil, tag_id: nil, list_id: nil)
       new(
         user: user,
+        project: project,
         source: source,
         text: text,
         file: file,
@@ -19,8 +20,9 @@ module Campaigns
       ).call
     end
 
-    def initialize(user:, source:, text:, file:, contact_selection:, contact_phones:, tag_id:, list_id:)
+    def initialize(source:, text:, file:, contact_selection:, contact_phones:, tag_id:, list_id:, user: nil, project: nil)
       @user = user
+      @project = project || user&.primary_project
       @source = SOURCES.include?(source.to_s) ? source.to_s : inferred_source(text, file)
       @text = text
       @file = file
@@ -28,7 +30,7 @@ module Campaigns
       @contact_phones = Array(contact_phones).map { |phone| PhoneNumbers.normalize(phone) }.reject(&:blank?)
       @tag_id = tag_id
       @list_id = list_id
-      @directory = AudienceDirectory.new(user)
+      @directory = AudienceDirectory.new(@user, project: @project)
     end
 
     def call

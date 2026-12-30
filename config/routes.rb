@@ -5,7 +5,27 @@ Rails.application.routes.draw do
   get "privacy", to: "pages#privacy"
   get "terms", to: "pages#terms"
   get "inbox", to: "inbox#index", as: :inbox
-  resources :contacts, only: %i[index new create] do
+  post "inbox/reply", to: "inbox#reply", as: :inbox_reply
+  get "manage", to: "manage#show", as: :manage
+  patch "manage/opt_settings", to: "manage#update_opt_settings", as: :manage_opt_settings
+  post "manage/tags", to: "manage#create_tag", as: :manage_tags
+  patch "manage/tags/:id", to: "manage#update_tag", as: :manage_tag
+  delete "manage/tags/:id", to: "manage#destroy_tag"
+  post "manage/lists", to: "manage#create_list", as: :manage_lists
+  patch "manage/lists/:id", to: "manage#update_list", as: :manage_list
+  delete "manage/lists/:id", to: "manage#destroy_list"
+  post "manage/attributes", to: "manage#create_attribute", as: :manage_attributes
+  patch "manage/attributes/:id", to: "manage#update_attribute", as: :manage_attribute
+  delete "manage/attributes/:id", to: "manage#destroy_attribute"
+  post "manage/invites", to: "manage#invite", as: :manage_invites
+  patch "manage/members/:id", to: "manage#update_member", as: :manage_member
+  delete "manage/members/:id", to: "manage#remove_member"
+  post "projects", to: "projects#create", as: :projects
+  post "projects/:id/switch", to: "projects#switch", as: :switch_project
+  delete "projects/:id", to: "projects#destroy", as: :project
+  get "invites/:token", to: "invites#show", as: :invite
+  post "invites/:token", to: "invites#accept"
+  resources :contacts, only: %i[index new create show edit update] do
     collection do
       get :import
       post :import, action: :create_import

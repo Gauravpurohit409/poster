@@ -1,19 +1,27 @@
 class ContactsController < ApplicationController
+  before_action :require_manager!, except: %i[index show edit update]
   before_action :sync_directory, only: %i[index export]
+  before_action :set_contact, only: %i[show edit update]
 
   def index
     load_index
   end
 
+  def show
+    redirect_to edit_contact_path(@contact)
+  end
+
   def new
-    @contact = current_user.contacts.new(source: "website_form")
-    @lists = current_user.contact_lists.order(:name)
+    @contact = current_project.contacts.new(source: "website_form")
+    @lists = current_project.contact_lists.order(:name)
+    @definitions = current_project.contact_attribute_definitions.order(:position, :id)
   end
 
   def create
-    @contact = current_user.contacts.new(contact_params)
+    @contact = current_project.contacts.new(contact_params)
     @contact.require_opt_in_source = true
-    @lists = current_user.contact_lists.order(:name)
+    @lists = current_project.contact_lists.order(:name)
+    @definitions = current_project.contact_attribute_definitions.order(:position, :id)
     unless Contact::OPT_IN_SOURCES.key?(@contact.source)
       @contact.errors.add(:source, "is required")
     end
@@ -27,16 +35,39 @@ class ContactsController < ApplicationController
     end
   end
 
+  def edit
+    @definitions = current_project.contact_attribute_definitions.order(:position, :id)
+    @lists = current_project.contact_lists.order(:name)
+  end
+
+  def update
+    @definitions = current_project.contact_attribute_definitions.order(:position, :id)
+    @lists = current_project.contact_lists.order(:name)
+
+    if agent?
+      @contact.apply_attribute_values!(params.dig(:contact, :attribute_values) || {})
+      redirect_to edit_contact_path(@contact), notice: "Attributes saved."
+      return
+    end
+
+    if @contact.update(contact_params.slice(:name, :phone_number, :source))
+      persist_associations(@contact, replace_tags: true)
+      redirect_to edit_contact_path(@contact), notice: "Contact saved."
+    else
+      render :edit, status: :unprocessable_entity
+    end
+  end
+
   def import
-    @lists = current_user.contact_lists.order(:name)
-    @list = current_user.contact_lists.find_by(id: params[:list_id])
+    @lists = current_project.contact_lists.order(:name)
+    @list = current_project.contact_lists.find_by(id: params[:list_id])
   end
 
   def create_import
-    list = current_user.contact_lists.find_by(id: params[:list_id])
-    result = Contacts::Importer.call(user: current_user, file: params[:file], list: list)
+    list = current_project.contact_lists.find_by(id: params[:list_id])
+    result = Contacts::Importer.call(project: current_project, user: current_user, file: params[:file], list: list)
     if result.errors.any? && result.created.zero? && result.updated.zero?
-      @lists = current_user.contact_lists.order(:name)
+      @lists = current_project.contact_lists.order(:name)
       @list = list
       @import_errors = result.errors
       render :import, status: :unprocessable_entity
@@ -70,7 +101,7 @@ class ContactsController < ApplicationController
       redirect_to contacts_path, notice: "Blocked #{contacts.size} contacts. They stay excluded from every send."
     when "opt_out"
       contacts.find_each do |contact|
-        Consent.revoke!(user: current_user, phone_number: contact.phone_number, reason: "blocked_from_contacts")
+        Consent.revoke!(project: current_project, phone_number: contact.phone_number, reason: "blocked_from_contacts")
       end
       redirect_to contacts_path, notice: "Opted out #{contacts.size} contacts. They stay excluded from every send."
     when "export"
@@ -102,36 +133,50 @@ class ContactsController < ApplicationController
 
   private
 
+  def set_contact
+    @contact = current_project.contacts.find(params[:id])
+  end
+
   def sync_directory
-    Contacts::SyncDirectory.call(current_user)
+    Contacts::SyncDirectory.call(current_project)
   end
 
   def load_index
-    @query = Contacts::Query.new(user: current_user, params: params)
+    @query = Contacts::Query.new(project: current_project, params: params)
     @result = @query.call
     @contacts = @result.records
-    @lists = current_user.contact_lists.order(:name)
-    @tags = current_user.tags.order(:name)
+    @lists = current_project.contact_lists.order(:name)
+    @tags = current_project.tags.order(:name)
+    @definitions = current_project.contact_attribute_definitions.order(:position, :id)
     @filters = parsed_filters
-    consents = current_user.consents.where(phone_number: @contacts.map(&:phone_number)).index_by(&:phone_number)
+    consents = current_project.consents.where(phone_number: @contacts.map(&:phone_number)).index_by(&:phone_number)
     @contacts.each { |contact| contact.consent_record = consents[contact.phone_number] }
-    @total_contacts = current_user.contacts.count
+    @total_contacts = current_project.contacts.count
   end
 
   def contact_params
-    params.require(:contact).permit(:name, :phone_number, :source, :tag_names, :list_id, :attribute_pairs)
+    params.require(:contact).permit(:name, :phone_number, :source, :tag_names, :list_id, :attribute_pairs, attribute_values: {})
   end
 
-  def persist_associations(contact)
-    contact.apply_tag_names!(contact.tag_names.presence || params.dig(:contact, :tag_names))
-    contact.apply_attribute_pairs!(contact.attribute_pairs.presence || params.dig(:contact, :attribute_pairs))
-    list = current_user.contact_lists.find_by(id: contact.list_id.presence || params.dig(:contact, :list_id))
+  def persist_associations(contact, replace_tags: false)
+    if replace_tags
+      contact.replace_tag_names!(contact.tag_names.presence || params.dig(:contact, :tag_names))
+    else
+      contact.apply_tag_names!(contact.tag_names.presence || params.dig(:contact, :tag_names))
+    end
+    values = params.dig(:contact, :attribute_values)
+    if values.present?
+      contact.apply_attribute_values!(values)
+    else
+      contact.apply_attribute_pairs!(contact.attribute_pairs.presence || params.dig(:contact, :attribute_pairs))
+    end
+    list = current_project.contact_lists.find_by(id: contact.list_id.presence || params.dig(:contact, :list_id))
     contact.add_to_list!(list)
   end
 
   def record_opt_in(contact)
     Consent.record!(
-      user: current_user,
+      project: current_project,
       phone_number: contact.phone_number,
       source: contact.source,
       wording: "Added from Contacts with source #{contact.source_label}"
@@ -140,11 +185,11 @@ class ContactsController < ApplicationController
 
   def selected_contacts
     ids = Array(params[:contact_ids]).map(&:to_i).reject(&:zero?)
-    current_user.contacts.where(id: ids)
+    current_project.contacts.where(id: ids)
   end
 
   def add_to_list(contacts)
-    list = current_user.contact_lists.find_by(id: params[:list_id])
+    list = current_project.contact_lists.find_by(id: params[:list_id])
     if list.nil?
       redirect_to contacts_path, alert: "Choose a list."
       return
@@ -164,7 +209,7 @@ class ContactsController < ApplicationController
     contacts.find_each do |contact|
       if params[:tag_mode] == "remove"
         names.split(",").map(&:strip).reject(&:blank?).each do |name|
-          tag = current_user.tags.where("LOWER(name) = ?", name.downcase).first
+          tag = current_project.tags.where("LOWER(name) = ?", name.downcase).first
           contact.tags.delete(tag) if tag
         end
       else
@@ -178,7 +223,7 @@ class ContactsController < ApplicationController
     if params[:contact_ids].present?
       selected_contacts.preload(:tags, :contact_lists, :contact_attributes)
     else
-      Contacts::Query.new(user: current_user, params: params).filtered_scope.preload(:tags, :contact_lists, :contact_attributes)
+      Contacts::Query.new(project: current_project, params: params).filtered_scope.preload(:tags, :contact_lists, :contact_attributes)
     end
   end
 

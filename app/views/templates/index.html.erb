@@ -5,7 +5,7 @@
   <%= link_to "New template", new_template_path, class: btn_primary %>
 <% end %>
 
-<%= turbo_stream_from [current_user, :templates] %>
+<%= turbo_stream_from [current_project, :templates] %>
 
 <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
   <div class="flex flex-wrap gap-2">

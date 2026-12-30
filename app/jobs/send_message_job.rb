@@ -7,15 +7,15 @@ class SendMessageJob < ApplicationJob
     return unless %w[pending queued].include?(recipient.status)
 
     campaign = recipient.campaign
-    account = campaign.user.whatsapp_account
+    account = campaign.whatsapp_account
     if account&.restricted?
       recipient.mark_failed!(code: nil, message: "This WhatsApp account is restricted")
       return
     end
 
     template = campaign.template_for(recipient)
-    if Contacts::Sendable.excluded?(user: campaign.user, phone_number: recipient.phone_number)
-      contact = Contact.find_by(user: campaign.user, phone_number: recipient.phone_number)
+    if Contacts::Sendable.excluded?(project: campaign.project, phone_number: recipient.phone_number)
+      contact = Contact.find_by(project: campaign.project, phone_number: recipient.phone_number)
       if contact&.blocked?
         recipient.mark_failed!(code: "blocked", message: "This person is blocked and cannot receive messages")
       else
@@ -44,7 +44,7 @@ class SendMessageJob < ApplicationJob
     recipient.mark_failed!(code: "media_host_missing", message: error.message)
   rescue Meta::Client::Error => error
     if error.code.to_s == "190"
-      recipient.campaign.user.whatsapp_account.update!(reconnect_required: true)
+      recipient.campaign.whatsapp_account.update!(reconnect_required: true)
     end
     recipient.mark_failed!(code: error.code, message: error.message)
   end

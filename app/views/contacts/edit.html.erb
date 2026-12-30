@@ -1,0 +1,54 @@
+<% content_for :title, "Edit contact — #{app_name}" %>
+<% content_for :heading, @contact.display_name %>
+<% content_for :subheading, agent? ? "Update this person's attribute values. Name and phone stay visible." : "Edit this contact on #{current_project.name}." %>
+
+<%= render "shared/errors", record: @contact %>
+
+<%= form_with model: @contact, class: "max-w-xl space-y-5" do |form| %>
+  <div class="rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6">
+    <div>
+      <%= form.label :name, "Name", class: label_class %>
+      <% if agent? %>
+        <p class="mt-1 text-sm"><%= @contact.name.presence || "—" %></p>
+      <% else %>
+        <%= form.text_field :name, maxlength: 80, class: field_class %>
+      <% end %>
+    </div>
+    <div class="mt-4">
+      <%= form.label :phone_number, "Mobile with country code", class: label_class %>
+      <% if agent? %>
+        <p class="mt-1 text-sm"><%= @contact.phone_number %></p>
+      <% else %>
+        <%= form.telephone_field :phone_number, required: true, class: field_class %>
+      <% end %>
+    </div>
+    <% unless agent? %>
+      <div class="mt-4">
+        <%= form.label :source, "Source", class: label_class %>
+        <%= form.select :source, Contact::SOURCES.map { |value, label| [ label, value ] }, {}, class: field_class %>
+      </div>
+      <div class="mt-4">
+        <%= form.label :tag_names, "Tags", class: label_class %>
+        <%= form.text_field :tag_names, value: @contact.tags.map(&:name).join(", "), class: field_class %>
+      </div>
+      <div class="mt-4">
+        <%= form.label :list_id, "List", class: label_class %>
+        <%= form.select :list_id, @lists.map { |list| [ list.name, list.id ] }, { include_blank: "No list" }, class: field_class %>
+      </div>
+    <% end %>
+    <% @definitions.each do |definition| %>
+      <div class="mt-4">
+        <label class="<%= label_class %>"><%= definition.label %>
+          <input type="text" name="contact[attribute_values][<%= definition.key %>]" value="<%= @contact.attribute_value(definition.key) %>" maxlength="200" class="<%= field_class %>">
+        </label>
+      </div>
+    <% end %>
+    <% if @definitions.empty? %>
+      <p class="mt-4 text-sm text-[#6a776f]">No custom attributes are defined on this project yet.</p>
+    <% end %>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <%= form.submit "Save contact", class: btn_primary %>
+    <%= link_to "Back to contacts", contacts_path, class: btn_secondary %>
+  </div>
+<% end %>

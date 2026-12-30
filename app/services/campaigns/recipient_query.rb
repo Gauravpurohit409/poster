@@ -99,7 +99,7 @@ module Campaigns
     def phones_matching_contact_name(pattern)
       return [] unless defined?(Contact) && Contact.table_exists?
 
-      Contact.where(user_id: campaign.user_id).where("name ILIKE ?", pattern).limit(500).pluck(:phone_number)
+      Contact.where(project_id: campaign.project_id).where("name ILIKE ?", pattern).limit(500).pluck(:phone_number)
     rescue StandardError
       []
     end

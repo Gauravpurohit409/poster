@@ -3,12 +3,13 @@ module Contacts
     PER_PAGE = [ 10, 25, 50 ].freeze
     Result = Struct.new(:records, :total, :page, :per, :pages, keyword_init: true)
 
-    def self.call(user:, params:)
-      new(user: user, params: params).call
+    def self.call(params:, user: nil, project: nil)
+      new(user: user, project: project, params: params).call
     end
 
-    def initialize(user:, params:)
-      @user = user
+    def initialize(params:, user: nil, project: nil)
+      @project = project || user&.primary_project
+      @user = user || @project&.owner
       @params = params
     end
 
@@ -28,7 +29,7 @@ module Contacts
     end
 
     def filtered_scope
-      scope = @user.contacts
+      scope = @project.contacts
       scope = apply_search(scope)
       scope = apply_list(scope)
       apply_filters(scope)
@@ -107,7 +108,7 @@ module Contacts
       name = condition[:value].to_s.strip
       return scope if name.blank?
 
-      tagged = Contact.joins(:tags).where(tags: { user_id: @user.id }).where("LOWER(tags.name) = ?", name.downcase)
+      tagged = Contact.joins(:tags).where(tags: { project_id: @project.id }).where("LOWER(tags.name) = ?", name.downcase)
       if condition[:op] == "excludes"
         scope.where.not(id: tagged.select(:id))
       else
@@ -131,8 +132,8 @@ module Contacts
 
     def apply_opted_in(scope, condition)
       wanted = ActiveModel::Type::Boolean.new.cast(condition[:value])
-      opted_in_numbers = Consent.where(user_id: @user.id, revoked_at: nil).select(:phone_number)
-      opted_out_numbers = Consent.where(user_id: @user.id).where.not(revoked_at: nil).select(:phone_number)
+      opted_in_numbers = Consent.where(project_id: @project.id, revoked_at: nil).select(:phone_number)
+      opted_out_numbers = Consent.where(project_id: @project.id).where.not(revoked_at: nil).select(:phone_number)
       if wanted
         scope.where(phone_number: opted_in_numbers).where.not(phone_number: opted_out_numbers)
       else

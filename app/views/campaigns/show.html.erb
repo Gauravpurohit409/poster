@@ -68,12 +68,12 @@
     <p class="text-xs font-semibold uppercase tracking-wide text-[#128c4a]">Step 4 · Launch</p>
     <h2 class="mt-2 font-medium">Launch</h2>
     <p class="mt-1 text-sm leading-relaxed text-[#5c6b63]">Leave the time empty to send now. Sidekiq paces the send so it stays under WhatsApp's throughput.</p>
-    <% if current_user.whatsapp_account.demo_mode? %>
+    <% if current_project.whatsapp_account.demo_mode? %>
       <p class="mt-2 text-sm text-[#6a776f]">Demo rule: numbers ending in 0000 fail delivery. Everyone else is marked delivered a moment later.</p>
     <% end %>
     <label class="mt-4 block text-sm">
       Version B template
-      <%= select_tag :variant_template_id, options_for_select([ [ "No A/B test", "" ] ] + current_user.templates.approved.where.not(id: @campaign.template_id).order(:name).map { |template| [ template.campaign_option_label, template.id ] }, @campaign.variant_template_id), class: field_class %>
+      <%= select_tag :variant_template_id, options_for_select([ [ "No A/B test", "" ] ] + current_project.templates.approved.where.not(id: @campaign.template_id).order(:name).map { |template| [ template.campaign_option_label, template.id ] }, @campaign.variant_template_id), class: field_class %>
     </label>
     <p class="mt-2 text-xs text-[#6a776f]">Leave this empty to send version A to everyone. Otherwise people alternate between A and B.</p>
     <label class="mt-4 block text-sm">

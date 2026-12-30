@@ -24,6 +24,7 @@
   <% end %>
 
   <div class="mt-8 border-t border-[#e2e8e4] pt-6">
-    <%= button_to "Delete my account", registration_path(resource_name), method: :delete, data: { turbo_confirm: "Delete your account and all of its data? This cannot be undone." }, class: btn_danger %>
+    <p class="mb-3 text-sm text-[#5c6b63]">If you are the last owner of a project, delete that project or transfer ownership first. Deleting this login does not delete a project that still has another owner.</p>
+    <%= button_to "Delete my account", registration_path(resource_name), method: :delete, data: { turbo_confirm: "Delete your login? This cannot be undone." }, class: btn_danger %>
   </div>
 </div>

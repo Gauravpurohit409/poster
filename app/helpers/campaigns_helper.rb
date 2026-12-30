@@ -109,7 +109,7 @@ module CampaignsHelper
     return {} if phones.empty?
     return {} unless defined?(Contact) && Contact.table_exists?
 
-    Contact.where(user_id: campaign.user_id, phone_number: phones).pluck(:phone_number, :name).to_h
+    Contact.where(project_id: campaign.project_id, phone_number: phones).pluck(:phone_number, :name).to_h
   rescue StandardError
     {}
   end

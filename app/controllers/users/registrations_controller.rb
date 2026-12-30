@@ -8,5 +8,16 @@ module Users
       devise_parameter_sanitizer.permit(:sign_up, keys: %i[name company])
       devise_parameter_sanitizer.permit(:account_update, keys: %i[name company])
     end
+
+    public
+
+    def destroy
+      if resource.last_owner_of_any_project?
+        redirect_to edit_user_registration_path, alert: "Delete the project or transfer ownership before deleting this login. A project with another owner stays."
+        return
+      end
+
+      super
+    end
   end
 end
