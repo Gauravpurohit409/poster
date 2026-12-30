@@ -10,6 +10,8 @@ class User < ApplicationRecord
   has_many :templates, dependent: :destroy
   has_many :consents, dependent: :destroy
   has_many :contacts, dependent: :destroy
+  has_many :tags, dependent: :destroy
+  has_many :contact_lists, dependent: :destroy
   has_many :marketing_suppressions, dependent: :destroy
   has_many :inbound_messages, through: :whatsapp_account
 

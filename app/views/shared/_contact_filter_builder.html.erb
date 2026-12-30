@@ -1,0 +1,44 @@
+<%# locals: tags, lists, filters, form_path %>
+<dialog id="contact-filter-dialog" class="m-auto w-[min(40rem,calc(100%-2rem))] rounded-xl bg-white p-0 shadow-xl ring-1 ring-[#e2e8e4] backdrop:bg-[#12352a]/40" data-controller="dialog contact-filter" data-contact-filter-tags-value="<%= tags.map(&:name).to_json %>" data-contact-filter-lists-value="<%= lists.map { |list| { id: list.id, name: list.name } }.to_json %>" data-contact-filter-filters-value="<%= filters.to_json %>" aria-labelledby="contact-filter-title">
+  <form method="dialog" class="p-5 sm:p-6" data-action="submit->contact-filter#apply">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h2 id="contact-filter-title" class="text-lg font-semibold">Filter contacts</h2>
+        <p class="mt-1 text-sm text-[#5c6b63]">Add one or more conditions. They are combined with AND.</p>
+      </div>
+      <button type="button" class="rounded-lg px-2 py-1 text-sm text-[#5c6b63]" data-action="dialog#close" aria-label="Close filter dialog">Close</button>
+    </div>
+
+    <div class="mt-4 space-y-3" data-contact-filter-target="rows"></div>
+    <button type="button" class="mt-3 text-sm font-semibold text-[#128c4a]" data-action="contact-filter#add">Add condition</button>
+
+    <div class="mt-6 flex flex-wrap gap-2">
+      <button type="submit" class="<%= btn_primary %>">Apply</button>
+      <button type="button" class="<%= btn_secondary %>" data-action="contact-filter#discard dialog#close">Discard</button>
+    </div>
+  </form>
+
+  <template data-contact-filter-target="template">
+    <div class="grid gap-2 rounded-lg bg-[#f7faf8] p-3 sm:grid-cols-[8rem_7rem_minmax(0,1fr)_auto]" data-contact-filter-target="row">
+      <label class="text-xs font-medium text-[#2c3832]">Field
+        <select class="<%= field_class %>" data-contact-filter-target="field" data-action="change->contact-filter#refreshRow">
+          <option value="tags">Tags</option>
+          <option value="created_at">Created date</option>
+          <option value="last_seen_at">Last seen</option>
+          <option value="opted_in">Opted in</option>
+          <option value="blocked">Blocked</option>
+          <option value="list">List</option>
+          <option value="attribute">Custom attribute</option>
+        </select>
+      </label>
+      <label class="text-xs font-medium text-[#2c3832]">Match
+        <select class="<%= field_class %>" data-contact-filter-target="op"></select>
+      </label>
+      <div class="text-xs font-medium text-[#2c3832]" data-contact-filter-target="valueWrap">Value
+        <input class="<%= field_class %>" data-contact-filter-target="value">
+        <input class="<%= field_class %> mt-2 hidden" data-contact-filter-target="key" placeholder="Attribute name">
+      </div>
+      <button type="button" class="self-end rounded-lg px-2 py-2 text-sm text-[#9f2d2d]" data-action="contact-filter#remove">Remove</button>
+    </div>
+  </template>
+</dialog>

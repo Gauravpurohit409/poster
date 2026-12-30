@@ -11,6 +11,10 @@ class CampaignsController < ApplicationController
     @approved_templates = current_user.templates.approved.order(:name)
     @template = @approved_templates.find_by(id: params[:template_id]) || @approved_templates.first
     @campaign = current_user.campaigns.new(name: default_campaign_name)
+    if session[:broadcast_audience].present?
+      @audience_text = Array(session.delete(:broadcast_audience)).join("\n")
+      @broadcast_excluded = session.delete(:broadcast_excluded).to_i
+    end
   end
 
   def create

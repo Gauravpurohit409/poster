@@ -1,5 +1,8 @@
 class Consent < ApplicationRecord
-  SOURCES = %w[campaign_upload manual_entry inbound_message].freeze
+  SOURCES = %w[
+    campaign_upload manual_entry inbound_message
+    website_form whatsapp instagram portal walk_in referral other
+  ].freeze
 
   belongs_to :user
 

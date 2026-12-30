@@ -47,14 +47,14 @@ module ApplicationHelper
     elsif path == inbox_path
       request.path == inbox_path && params[:view] != "contacts"
     elsif path == contacts_inbox_path
-      (request.path == inbox_path && params[:view] == "contacts") || request.path.start_with?("/contacts")
+      (request.path == inbox_path && params[:view] == "contacts") || request.path.start_with?("/contacts") || request.path.start_with?("/contact_lists")
     else
       request.path == path || request.path.start_with?("#{path}/")
     end
   end
 
   def contacts_inbox_path
-    inbox_path(view: "contacts")
+    contacts_path
   end
 
   def contact_initials(phone, name = nil)

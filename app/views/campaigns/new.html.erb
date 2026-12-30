@@ -97,7 +97,10 @@
             <%= link_to "Download a sample CSV", sample_campaigns_path(template_id: @template.id), class: "text-sm font-medium text-[#128c4a]" %>
           </div>
           <p class="mt-1 text-sm leading-relaxed text-[#6a776f]">One phone number per line, with country code. Or a CSV whose first column is <span class="font-medium">phone</span><% if @template.required_parameter_keys.any? %> and whose other columns are <%= @template.required_parameter_keys.join(", ") %><% end %>.</p>
-          <%= text_area_tag :audience_text, params[:audience_text], rows: 6, placeholder: "919830001111\n919830002222", class: "#{field_class} font-mono text-sm" %>
+          <% if @broadcast_excluded.to_i.positive? %>
+            <p class="mt-2 text-sm text-[#8a5a10]"><%= @broadcast_excluded %> opted-out or blocked contacts were excluded from this audience.</p>
+          <% end %>
+          <%= text_area_tag :audience_text, @audience_text.presence || params[:audience_text], rows: 6, placeholder: "919830001111\n919830002222", class: "#{field_class} font-mono text-sm" %>
           <label class="mt-4 block text-sm font-medium text-[#2c3832]">
             Or upload a CSV
             <input type="file" name="audience_file" accept=".csv,text/csv" class="mt-2 block w-full text-sm">
