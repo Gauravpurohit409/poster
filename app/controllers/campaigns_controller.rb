@@ -5,7 +5,8 @@ class CampaignsController < ApplicationController
   before_action :load_wizard_collections, only: %i[new create edit update audience_preview download_invalid]
 
   def index
-    @campaigns = current_user.campaigns.includes(:template).order(updated_at: :desc)
+    @list = Campaigns::ListQuery.new(current_user, params).call
+    @campaigns = @list.campaigns
   end
 
   def new

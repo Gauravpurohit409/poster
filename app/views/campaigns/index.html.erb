@@ -1,45 +1,118 @@
 <% content_for :title, "Campaigns — #{app_name}" %>
 <% content_for :heading, "Campaigns" %>
-<% content_for :subheading, "Broadcast an approved template to people who opted in. New campaigns follow Template, Audience, Review, Launch." %>
+<% content_for :subheading, "Find a broadcast, check delivery, and open the campaign for results." %>
 <% content_for :actions do %>
+  <%= link_to "Refresh", campaigns_path(campaign_list_params(@list)), class: btn_secondary %>
   <%= link_to "Launch campaign", new_campaign_path, class: btn_primary %>
 <% end %>
 
+<%= render "campaigns/compliance_strip" %>
+<%= render "campaigns/kpi_strip", kpi: @list.kpi %>
+
+<div class="mb-5 rounded-xl bg-white p-4 ring-1 ring-[#e2e8e4] sm:p-5" data-controller="campaign-list">
+  <%= form_with url: campaigns_path, method: :get, class: "grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_180px_auto]", data: { campaign_list_target: "form" } do %>
+    <%= hidden_field_tag :status, @list.status if @list.status.present? %>
+    <%= hidden_field_tag :sort, @list.sort %>
+    <%= hidden_field_tag :dir, @list.direction %>
+    <%= hidden_field_tag :per, @list.per_page %>
+    <label class="block text-sm font-medium text-[#2c3832]">
+      Search campaigns
+      <%= text_field_tag :q, @list.query, placeholder: "Search by campaign name", class: field_class, data: { action: "input->campaign-list#debounceSearch" } %>
+    </label>
+    <label class="block text-sm font-medium text-[#2c3832]">
+      Created
+      <%= select_tag :range, options_for_select(CampaignsHelper::RANGE_OPTIONS, @list.range.to_s), class: field_class, data: { campaign_list_target: "range", action: "change->campaign-list#rangeChanged" } %>
+    </label>
+    <div class="flex items-end">
+      <%= submit_tag "Apply filters", class: btn_secondary %>
+    </div>
+    <div class="grid gap-3 sm:grid-cols-2 lg:col-span-3 <%= "hidden" unless @list.range == "custom" %>" data-campaign-list-target="customDates">
+      <label class="block text-sm font-medium text-[#2c3832]">
+        From
+        <%= date_field_tag :from, @list.from, class: field_class %>
+      </label>
+      <label class="block text-sm font-medium text-[#2c3832]">
+        To
+        <%= date_field_tag :to, @list.to, class: field_class %>
+      </label>
+    </div>
+  <% end %>
+</div>
+
+<div class="mb-5 flex flex-wrap gap-2" role="navigation" aria-label="Campaign status">
+  <% CampaignsHelper::STATUS_CHIPS.each do |value, label| %>
+    <% count = value.nil? ? @list.status_counts["all"].to_i : @list.status_counts[value].to_i %>
+    <% active = value.nil? ? @list.status.blank? : @list.status == value %>
+    <%= link_to "#{label} #{count}", campaigns_path(campaign_list_params(@list, status: value, page: 1)), class: campaign_chip_class(active) %>
+  <% end %>
+</div>
+
 <% if @campaigns.any? %>
-  <div class="mb-5 grid gap-3 sm:grid-cols-3">
-    <div class="rounded-xl bg-white px-4 py-4 ring-1 ring-[#e2e8e4]">
-      <p class="text-xs font-medium uppercase tracking-wide text-[#6a776f]">Drafts</p>
-      <p class="mt-2 text-2xl font-semibold"><%= @campaigns.count(&:draft?) %></p>
-    </div>
-    <div class="rounded-xl bg-white px-4 py-4 ring-1 ring-[#e2e8e4]">
-      <p class="text-xs font-medium uppercase tracking-wide text-[#6a776f]">Live or scheduled</p>
-      <p class="mt-2 text-2xl font-semibold"><%= @campaigns.count { |campaign| campaign.running? || campaign.scheduled? } %></p>
-    </div>
-    <div class="rounded-xl bg-white px-4 py-4 ring-1 ring-[#e2e8e4]">
-      <p class="text-xs font-medium uppercase tracking-wide text-[#6a776f]">Completed</p>
-      <p class="mt-2 text-2xl font-semibold"><%= @campaigns.count { |campaign| campaign.status == "completed" } %></p>
-    </div>
+  <div class="overflow-x-auto rounded-xl bg-white ring-1 ring-[#e2e8e4]">
+    <table class="min-w-full text-left text-sm">
+      <thead class="text-xs uppercase tracking-wide text-[#6a776f]">
+        <tr>
+          <th class="px-4 py-3 font-medium" aria-sort="<%= @list.sort == "name" ? (@list.direction == "asc" ? "ascending" : "descending") : "none" %>"><%= campaign_sort_link(@list, "name", "Campaign") %></th>
+          <th class="px-4 py-3 font-medium" aria-sort="<%= @list.sort == "template" ? (@list.direction == "asc" ? "ascending" : "descending") : "none" %>"><%= campaign_sort_link(@list, "template", "Template") %></th>
+          <th class="px-4 py-3 font-medium" aria-sort="<%= @list.sort == "created_at" ? (@list.direction == "asc" ? "ascending" : "descending") : "none" %>"><%= campaign_sort_link(@list, "created_at", "Created at") %></th>
+          <th class="px-4 py-3 font-medium" aria-sort="<%= @list.sort == "status" ? (@list.direction == "asc" ? "ascending" : "descending") : "none" %>"><%= campaign_sort_link(@list, "status", "Status") %></th>
+          <th class="px-4 py-3 font-medium" aria-sort="<%= @list.sort == "audience" ? (@list.direction == "asc" ? "ascending" : "descending") : "none" %>"><%= campaign_sort_link(@list, "audience", "Audience") %></th>
+          <th class="px-4 py-3 font-medium" aria-sort="<%= @list.sort == "sent" ? (@list.direction == "asc" ? "ascending" : "descending") : "none" %>"><%= campaign_sort_link(@list, "sent", "Sent") %></th>
+          <th class="px-4 py-3 font-medium" aria-sort="<%= @list.sort == "delivered" ? (@list.direction == "asc" ? "ascending" : "descending") : "none" %>"><%= campaign_sort_link(@list, "delivered", "Delivered") %></th>
+          <th class="px-4 py-3 font-medium" aria-sort="<%= @list.sort == "read" ? (@list.direction == "asc" ? "ascending" : "descending") : "none" %>"><%= campaign_sort_link(@list, "read", "Read") %></th>
+          <th class="px-4 py-3 font-medium" aria-sort="<%= @list.sort == "replies" ? (@list.direction == "asc" ? "ascending" : "descending") : "none" %>"><%= campaign_sort_link(@list, "replies", "Replies") %></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @campaigns.each do |campaign| %>
+          <tr class="relative border-t border-[#eef2f0] hover:bg-[#f7faf8]">
+            <td class="px-4 py-4 font-medium">
+              <%= link_to campaign.name, campaign, class: "after:absolute after:inset-0" %>
+            </td>
+            <td class="px-4 py-4 text-[#5c6b63]"><%= campaign.template.name %></td>
+            <td class="px-4 py-4 text-[#5c6b63]"><%= stamp(campaign.created_at) %></td>
+            <td class="px-4 py-4"><%= campaign_status_pill(campaign) %></td>
+            <td class="px-4 py-4 text-[#5c6b63]"><%= number_with_delimiter(campaign.total_recipients) %></td>
+            <td class="px-4 py-4 text-[#5c6b63]"><%= campaign_metric(campaign.sent_count, campaign.total_recipients) %></td>
+            <td class="px-4 py-4 text-[#5c6b63]"><%= campaign_metric(campaign.delivered_count, campaign.total_recipients) %></td>
+            <td class="px-4 py-4 text-[#5c6b63]"><%= campaign_metric(campaign.read_count, campaign.delivered_count) %></td>
+            <td class="px-4 py-4 text-[#5c6b63]"><%= campaign_metric(campaign.replies_count, campaign.delivered_count) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
   </div>
 
-  <div class="overflow-hidden rounded-xl bg-white ring-1 ring-[#e2e8e4]">
-    <div class="hidden grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_120px_120px] gap-3 border-b border-[#e2e8e4] px-5 py-3 text-xs font-medium uppercase tracking-wide text-[#6a776f] sm:grid">
-      <span>Campaign</span>
-      <span>Template</span>
-      <span>Audience</span>
-      <span>Status</span>
+  <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <p class="text-sm text-[#5c6b63]"><%= @list.range_start %>–<%= @list.range_end %> of <%= @list.total_count %></p>
+    <div class="flex flex-wrap items-center gap-3">
+      <div class="flex items-center gap-2 text-sm text-[#5c6b63]">
+        <span>Rows</span>
+        <% Campaigns::ListQuery::PER_PAGE_OPTIONS.each do |size| %>
+          <%= link_to size, campaigns_path(campaign_list_params(@list, per: size, page: 1)), class: campaign_chip_class(@list.per_page == size) %>
+        <% end %>
+      </div>
+      <nav class="flex items-center gap-2" aria-label="Campaign pages">
+        <% if @list.page > 1 %>
+          <%= link_to "Previous", campaigns_path(campaign_list_params(@list, page: @list.page - 1)), class: btn_secondary %>
+        <% end %>
+        <span class="text-sm text-[#5c6b63]">Page <%= @list.page %> of <%= @list.total_pages %></span>
+        <% if @list.page < @list.total_pages %>
+          <%= link_to "Next", campaigns_path(campaign_list_params(@list, page: @list.page + 1)), class: btn_secondary %>
+        <% end %>
+      </nav>
     </div>
-    <% @campaigns.each do |campaign| %>
-      <%= link_to (campaign.draft? ? edit_campaign_path(campaign) : campaign), class: "grid gap-2 border-t border-[#eef2f0] px-5 py-4 transition hover:bg-[#f7faf8] sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_120px_120px] sm:items-center sm:gap-3" do %>
-        <span class="font-medium"><%= campaign.name %></span>
-        <span class="text-sm text-[#5c6b63]"><%= campaign.template.name %></span>
-        <span class="text-sm text-[#5c6b63]"><%= pluralize(campaign.total_recipients, "person") %> · <%= campaign.delivered_count %> delivered</span>
-        <span><%= status_pill(campaign.status) %></span>
-      <% end %>
-    <% end %>
+  </div>
+<% elsif @list.workspace_has_campaigns && @list.filters_applied %>
+  <div class="rounded-xl bg-white px-6 py-12 text-center ring-1 ring-[#e2e8e4]">
+    <h2 class="text-xl font-semibold">No campaigns match these filters</h2>
+    <p class="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#5c6b63]">Try another name, status, or date range, or clear the filters to see every campaign.</p>
+    <%= link_to "Clear filters", campaigns_path, class: "#{btn_secondary} mt-6" %>
   </div>
 <% else %>
   <div class="rounded-xl bg-white px-6 py-12 text-center ring-1 ring-[#e2e8e4]">
     <h2 class="text-xl font-semibold">No campaigns yet</h2>
     <p class="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#5c6b63]">Connect WhatsApp, check Contacts, then launch an approved template to people who opted in.</p>
+    <%= link_to "Launch campaign", new_campaign_path, class: "#{btn_primary} mt-6" %>
   </div>
 <% end %>

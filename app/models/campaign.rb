@@ -1,5 +1,5 @@
 class Campaign < ApplicationRecord
-  STATUSES = %w[draft scheduled running completed failed].freeze
+  STATUSES = %w[draft scheduled running completed failed paused stopped].freeze
   # North America per-delivered-message rates from the October 2026 R&D note.
   DELIVERY_RATES = {
     "MARKETING" => BigDecimal("0.02875"),
@@ -39,6 +39,20 @@ class Campaign < ApplicationRecord
 
   def running?
     status == "running"
+  end
+
+  def paused?
+    status == "paused"
+  end
+
+  def stopped?
+    status == "stopped"
+  end
+
+  def replies_count
+    self[:replies_count].to_i
+  rescue ActiveModel::MissingAttributeError
+    0
   end
 
   def media_required?

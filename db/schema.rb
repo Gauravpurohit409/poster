@@ -88,6 +88,8 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_30_130000) do
     t.integer "opted_out_excluded", default: 0, null: false
     t.index ["status"], name: "index_campaigns_on_status"
     t.index ["template_id"], name: "index_campaigns_on_template_id"
+    t.index ["user_id", "created_at"], name: "index_campaigns_on_user_id_and_created_at"
+    t.index ["user_id", "name"], name: "index_campaigns_on_user_id_and_name"
     t.index ["user_id"], name: "index_campaigns_on_user_id"
     t.index ["variant_template_id"], name: "index_campaigns_on_variant_template_id"
   end
@@ -171,6 +173,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_30_130000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["wa_message_id"], name: "index_inbound_messages_on_wa_message_id", unique: true
+    t.index ["whatsapp_account_id", "from_number"], name: "index_inbound_messages_on_whatsapp_account_id_and_from_number"
     t.index ["whatsapp_account_id", "received_at"], name: "index_inbound_messages_on_whatsapp_account_id_and_received_at"
     t.index ["whatsapp_account_id"], name: "index_inbound_messages_on_whatsapp_account_id"
   end
