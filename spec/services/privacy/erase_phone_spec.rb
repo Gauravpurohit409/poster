@@ -13,6 +13,7 @@ RSpec.describe Privacy::ErasePhone do
       default_parameters: { "body_1" => "A", "body_2" => "B" }
     )
     campaign.recipients.create!(phone_number: number)
+    user.contacts.create!(phone_number: number, name: "Asha Menon")
     Consent.revoke!(user: user, phone_number: number, reason: "stop")
     InboundMessage.create!(
       whatsapp_account: user.whatsapp_account,
@@ -32,6 +33,7 @@ RSpec.describe Privacy::ErasePhone do
     expect(suppression.phone_digest).to eq(Digest::SHA256.hexdigest(number))
     expect(suppression.phone_digest).not_to include(number)
     expect(Consent.where(user: user)).to be_empty
+    expect(Contact.where(user: user)).to be_empty
     expect(CampaignRecipient.joins(:campaign).where(campaigns: { user_id: user.id })).to be_empty
     expect(InboundMessage.where(whatsapp_account: user.whatsapp_account)).to be_empty
     expect(MarketingSuppression.suppressed?(user: user, phone_number: number)).to be(true)

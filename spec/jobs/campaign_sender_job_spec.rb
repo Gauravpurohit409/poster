@@ -45,4 +45,20 @@ RSpec.describe CampaignSenderJob do
 
     expect(campaign.recipients.first.reload.status).to eq("queued")
   end
+
+  it "does not deliver a scheduled send to opted-out or blocked contacts" do
+    campaign = scheduled_campaign(scheduled_at: 1.minute.ago)
+    user = campaign.user
+    opted_out = campaign.recipients.create!(phone_number: "919830002222")
+    blocked = campaign.recipients.create!(phone_number: "919830003333")
+    Consent.revoke!(user: user, phone_number: opted_out.phone_number, reason: "stop")
+    user.contacts.create!(phone_number: blocked.phone_number, blocked_at: Time.current)
+
+    described_class.perform_now(campaign.id)
+    campaign.recipients.find_each { |recipient| SendMessageJob.perform_now(recipient.id) }
+
+    expect(campaign.recipients.find_by!(phone_number: "919830001111").reload.status).to eq("sent")
+    expect(opted_out.reload.error_code).to eq("opted_out")
+    expect(blocked.reload.error_code).to eq("blocked")
+  end
 end

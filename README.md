@@ -6,6 +6,8 @@ The signed-in workspace follows that order: Home, WhatsApp, Contacts, Templates,
 
 ## What you can do
 
+- Add a contact by hand from the Contacts page. A phone number with a country code and an opt-in source are required, and a name is optional. The number stays on the signed-in workspace.
+- Select contacts, tag them, keep them on lists, filter with the shared filter builder, import or export a CSV, and start a broadcast from a selection. Opted-out and blocked contacts are always left out of a send.
 - Draft a template with a header, body, footer, and up to three buttons, and watch a phone preview while you type.
 - Choose a template type: text, image, video, or document. Media types add a sample header file (an upload or a public link) and the preview shows it above the body. Location, carousel, and limited time offer are shown but not available yet. The type list follows the category, per Meta's rules (`TemplateTypeRules`): authentication templates are text only with no header or media, utility allows text, image, video, document, and location, and marketing also allows carousel and limited time offer.
 - Submit it for review. In demo mode the decision comes back in a few seconds. In live mode Meta reviews it and the status webhook updates the workspace.
@@ -101,7 +103,7 @@ After the services are up, open the web service URL, sign in, and use Connection
 
 The blueprint generates the Active Record encryption keys on the web service and copies them to the worker. Leave those in place after a WhatsApp token has been saved. `SECRET_KEY_BASE` can stay blank; the app supplies one when Render does not.
 
-`SUPPORT_EMAIL` defaults to mrigank.nehra@novacapitaaldxb.com. That address is who a business emails to ask for deletion. Set `SMTP_ADDRESS`, `SMTP_PORT`, `SMTP_USERNAME`, and `SMTP_PASSWORD` before you require email confirmation. Until `SMTP_ADDRESS` is set, production lets a new workspace sign in without a confirmation email and logs a warning at boot. `RETENTION_WEBHOOK_DAYS` defaults to 30 and covers webhook events and inbound replies. `RETENTION_RECIPIENT_DAYS` defaults to 180. Marketing campaigns saved before opt-in tracking have no consent rows, so they need a new opt-in before they can launch.
+`SUPPORT_EMAIL` defaults to mrigank.nehra@novacapitaaldxb.com. That address is who a business emails to ask for deletion. Signup currently does not send a confirmation email, and a new workspace can sign in without confirming. Password reset and unlock mail still use `SMTP_ADDRESS`, `SMTP_PORT`, `SMTP_USERNAME`, and `SMTP_PASSWORD` when those are set. `RETENTION_WEBHOOK_DAYS` defaults to 30 and covers webhook events and inbound replies. `RETENTION_RECIPIENT_DAYS` defaults to 180. Marketing campaigns saved before opt-in tracking have no consent rows, so they need a new opt-in before they can launch.
 
 
 ### If jobs seem stuck on Render

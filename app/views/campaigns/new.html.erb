@@ -124,6 +124,10 @@
             <%= link_to "Download a sample CSV", sample_campaigns_path(template_id: @template.id), class: "text-sm font-medium text-[#128c4a]" %>
           </div>
 
+          <% if @broadcast_excluded.to_i.positive? %>
+            <p class="mt-2 text-sm text-[#8a5a10]"><%= @broadcast_excluded %> opted-out or blocked contacts were excluded from this audience.</p>
+          <% end %>
+
           <div class="mt-4 flex flex-wrap gap-2" role="tablist" aria-label="Audience sources">
             <% [ [ "contacts", "Contacts" ], [ "paste", "Paste numbers" ], [ "csv", "CSV upload" ] ].each do |value, label| %>
               <label class="cursor-pointer rounded-lg px-3 py-1.5 text-sm <%= @audience_source == value ? "bg-[#128c4a] text-white" : "bg-white ring-1 ring-[#d7e0db]" %>">
@@ -134,44 +138,51 @@
           </div>
 
           <div class="mt-5 <%= "hidden" unless @audience_source == "contacts" %>" data-campaign-wizard-target="contactsPanel">
-            <p class="text-sm leading-relaxed text-[#6a776f]">Contacts uses people already on this workspace. Opted-out numbers stay excluded. Tags and lists will plug in here when those records exist.</p>
-            <%# TAGS_AND_LISTS: render tag and list chips from @directory.tag_options and @directory.list_options. %>
+            <p class="text-sm leading-relaxed text-[#6a776f]">Contacts uses people already on this workspace. Opted-out and blocked numbers stay excluded.</p>
             <% if @directory.tags_and_lists_ready? %>
               <div class="mt-3 flex flex-wrap gap-2" data-testid="audience-tag-list-chips">
                 <% @directory.tag_options.each do |tag| %>
-                  <label class="rounded-full bg-[#f3f6f4] px-3 py-1 text-xs">
-                    <input type="radio" name="contact_selection" value="tag" data-action="change->campaign-wizard#refreshSummary">
-                    <input type="hidden" name="tag_id" value="<%= tag[:id] %>">
-                    <%= tag[:name] %> · <%= tag[:count] %>
+                  <label class="cursor-pointer rounded-full bg-[#f3f6f4] px-3 py-1 text-xs">
+                    <input type="radio" name="tag_id" value="<%= tag[:id] %>" class="sr-only" <%= "checked" if @contact_selection == "tag" && @tag_id.to_s == tag[:id].to_s %> data-action="change->campaign-wizard#chooseTag">
+                    Tag · <%= tag[:name] %> · <%= tag[:count] %>
                   </label>
                 <% end %>
                 <% @directory.list_options.each do |list| %>
-                  <label class="rounded-full bg-[#f3f6f4] px-3 py-1 text-xs">
-                    <input type="radio" name="contact_selection" value="list" data-action="change->campaign-wizard#refreshSummary">
-                    <input type="hidden" name="list_id" value="<%= list[:id] %>">
-                    <%= list[:name] %> · <%= list[:count] %>
+                  <label class="cursor-pointer rounded-full bg-[#f3f6f4] px-3 py-1 text-xs">
+                    <input type="radio" name="list_id" value="<%= list[:id] %>" class="sr-only" <%= "checked" if @contact_selection == "list" && @list_id.to_s == list[:id].to_s %> data-action="change->campaign-wizard#chooseList">
+                    List · <%= list[:name] %> · <%= list[:count] %>
                   </label>
                 <% end %>
               </div>
             <% else %>
-              <p class="mt-3 rounded-lg bg-[#f7faf8] px-3 py-2 text-xs text-[#5c6b63]" data-testid="tags-lists-extension">Tags and lists are not on this workspace yet. All opted-in contacts and individually picked numbers work today.</p>
+              <p class="mt-3 rounded-lg bg-[#f7faf8] px-3 py-2 text-xs text-[#5c6b63]" data-testid="tags-lists-extension">No tags or lists yet. All opted-in contacts and individually picked numbers still work.</p>
             <% end %>
 
             <div class="mt-4 space-y-2">
               <label class="flex items-center gap-2 text-sm">
-                <input type="radio" name="contact_selection" value="all_opted_in" <%= "checked" if @contact_selection != "picked" %> data-action="change->campaign-wizard#refreshSummary">
+                <input type="radio" name="contact_selection" value="all_opted_in" <%= "checked" if @contact_selection == "all_opted_in" || @contact_selection.blank? %> data-action="change->campaign-wizard#refreshSummary">
                 All opted-in contacts (<%= @directory.opted_in_entries.size %>)
               </label>
               <label class="flex items-center gap-2 text-sm">
                 <input type="radio" name="contact_selection" value="picked" <%= "checked" if @contact_selection == "picked" %> data-action="change->campaign-wizard#refreshSummary">
                 Pick contacts
               </label>
+              <label class="<%= "hidden" unless @contact_selection == "tag" %> flex items-center gap-2 text-sm">
+                <input type="radio" name="contact_selection" value="tag" <%= "checked" if @contact_selection == "tag" %> data-action="change->campaign-wizard#refreshSummary">
+                Selected tag
+              </label>
+              <label class="<%= "hidden" unless @contact_selection == "list" %> flex items-center gap-2 text-sm">
+                <input type="radio" name="contact_selection" value="list" <%= "checked" if @contact_selection == "list" %> data-action="change->campaign-wizard#refreshSummary">
+                Selected list
+              </label>
             </div>
+            <% sendable_entries = @directory.sendable_entries %>
+            <% shown_phones = sendable_entries.map(&:phone) %>
             <div class="mt-3 max-h-56 space-y-2 overflow-y-auto rounded-lg bg-[#f7faf8] p-3">
-              <% if @directory.opted_in_entries.empty? %>
-                <p class="text-sm text-[#5c6b63]">No opted-in contacts yet. Paste numbers or upload a CSV, or wait until someone opts in.</p>
+              <% if sendable_entries.empty? && @contact_phones.blank? %>
+                <p class="text-sm text-[#5c6b63]">No sendable contacts yet. Paste numbers or upload a CSV, or wait until someone opts in.</p>
               <% else %>
-                <% @directory.opted_in_entries.each do |entry| %>
+                <% sendable_entries.each do |entry| %>
                   <label class="flex items-center gap-2 text-sm">
                     <input type="checkbox" name="contact_phones[]" value="<%= entry.phone %>" <%= "checked" if @contact_phones.include?(entry.phone) %> data-action="change->campaign-wizard#refreshSummary">
                     <span><%= entry.name.presence || entry.phone %></span>
@@ -179,6 +190,9 @@
                       <span class="text-xs text-[#6a776f]"><%= entry.phone %></span>
                     <% end %>
                   </label>
+                <% end %>
+                <% (@contact_phones - shown_phones).each do |phone| %>
+                  <input type="hidden" name="contact_phones[]" value="<%= phone %>">
                 <% end %>
               <% end %>
             </div>

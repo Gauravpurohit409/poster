@@ -1,0 +1,33 @@
+<dl class="rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6" data-testid="campaign-details">
+  <h2 class="font-medium">Details</h2>
+  <div class="mt-4 grid gap-4 sm:grid-cols-2">
+    <div>
+      <dt class="text-xs uppercase tracking-wide text-[#6a776f]">Type</dt>
+      <dd class="mt-1"><%= campaign.template.category_name %> · <%= campaign.template.type_label %></dd>
+    </div>
+    <div>
+      <dt class="text-xs uppercase tracking-wide text-[#6a776f]">Template</dt>
+      <dd class="mt-1"><%= link_to campaign.template.name, campaign.template, class: "font-medium text-[#0e733c] hover:underline" %></dd>
+    </div>
+    <div>
+      <dt class="text-xs uppercase tracking-wide text-[#6a776f]">Created at</dt>
+      <dd class="mt-1"><%= stamp(campaign.created_at) %></dd>
+    </div>
+    <div>
+      <dt class="text-xs uppercase tracking-wide text-[#6a776f]">Completed at</dt>
+      <dd class="mt-1"><%= stamp(campaign.completed_at) %></dd>
+    </div>
+    <div>
+      <dt class="text-xs uppercase tracking-wide text-[#6a776f]">Duration</dt>
+      <dd class="mt-1"><%= results.duration_label %></dd>
+    </div>
+    <div>
+      <dt class="text-xs uppercase tracking-wide text-[#6a776f]">Audience</dt>
+      <dd class="mt-1"><%= pluralize(results.audience_count, "recipient") %></dd>
+    </div>
+    <div>
+      <dt class="text-xs uppercase tracking-wide text-[#6a776f]">Estimated cost</dt>
+      <dd class="mt-1"><%= number_to_currency(campaign.estimated_delivery_cost) %></dd>
+    </div>
+  </div>
+</dl>

@@ -2,37 +2,46 @@
 <% if contacts_view %>
   <% content_for :title, "Contacts — #{app_name}" %>
   <% content_for :heading, "Contacts" %>
-  <% content_for :subheading, "Your audience directory. Numbers come from opt-ins, campaign lists, and inbound replies already stored on this workspace." %>
+  <% content_for :subheading, "Your audience directory. Add a number by hand, or keep the ones that come from opt-ins, campaign lists, and inbound replies already stored on this workspace." %>
   <% content_for :actions do %>
+    <%= link_to "Add contact", new_contact_path, class: btn_secondary %>
     <%= link_to "Launch campaign", new_campaign_path, class: btn_primary %>
   <% end %>
 
   <% directory = workspace_contacts %>
-  <% if directory[:consents].empty? && directory[:extras].empty? %>
+  <% consents_by_phone = directory[:consents_by_phone] %>
+  <% listed_consents = directory[:consents] + directory[:contacts].filter_map { |contact| consents_by_phone[contact.phone_number] } %>
+  <% if directory[:contacts].empty? && directory[:consents].empty? && directory[:extras].empty? %>
     <div class="rounded-xl bg-white px-6 py-12 text-center ring-1 ring-[#e2e8e4]">
       <h2 class="text-xl font-semibold">No contacts yet</h2>
-      <p class="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#5c6b63]">Launch a campaign with an opted-in list, or wait for a customer reply. Those numbers will show up here.</p>
+      <p class="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#5c6b63]">Add a contact by hand, launch a campaign with an opted-in list, or wait for a customer reply. Those numbers will show up here.</p>
+      <%= link_to "Add contact", new_contact_path, class: "#{btn_primary} mt-6" %>
     </div>
   <% else %>
     <div data-controller="directory">
       <div class="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div class="flex flex-wrap gap-2">
           <button type="button" class="rounded-lg bg-[#128c4a] px-3 py-1.5 text-sm text-white" data-directory-target="filter" data-filter="all" data-action="directory#choose" aria-pressed="true">All</button>
+          <button type="button" class="rounded-lg bg-white px-3 py-1.5 text-sm ring-1 ring-[#d7e0db]" data-directory-target="filter" data-filter="saved" data-action="directory#choose" aria-pressed="false">Added</button>
           <button type="button" class="rounded-lg bg-white px-3 py-1.5 text-sm ring-1 ring-[#d7e0db]" data-directory-target="filter" data-filter="opted_in" data-action="directory#choose" aria-pressed="false">Opted in</button>
           <button type="button" class="rounded-lg bg-white px-3 py-1.5 text-sm ring-1 ring-[#d7e0db]" data-directory-target="filter" data-filter="opted_out" data-action="directory#choose" aria-pressed="false">Opted out</button>
           <button type="button" class="rounded-lg bg-white px-3 py-1.5 text-sm ring-1 ring-[#d7e0db]" data-directory-target="filter" data-filter="seen" data-action="directory#choose" aria-pressed="false">Seen</button>
         </div>
-        <input type="search" placeholder="Search phone or source" class="w-full rounded-lg border border-[#d7e0db] bg-white px-4 py-2 text-sm lg:w-72" data-directory-target="query" data-action="input->directory#apply">
+        <input type="search" placeholder="Search name, phone, or source" class="w-full rounded-lg border border-[#d7e0db] bg-white px-4 py-2 text-sm lg:w-72" data-directory-target="query" data-action="input->directory#apply">
       </div>
 
-      <div class="mb-4 grid gap-3 sm:grid-cols-3">
+      <div class="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="rounded-xl bg-white px-4 py-4 ring-1 ring-[#e2e8e4]">
+          <p class="text-xs font-medium uppercase tracking-wide text-[#6a776f]">Added by hand</p>
+          <p class="mt-2 text-2xl font-semibold"><%= directory[:contacts].size %></p>
+        </div>
         <div class="rounded-xl bg-white px-4 py-4 ring-1 ring-[#e2e8e4]">
           <p class="text-xs font-medium uppercase tracking-wide text-[#6a776f]">Opted in</p>
-          <p class="mt-2 text-2xl font-semibold"><%= directory[:consents].count(&:active?) %></p>
+          <p class="mt-2 text-2xl font-semibold"><%= listed_consents.count(&:active?) %></p>
         </div>
         <div class="rounded-xl bg-white px-4 py-4 ring-1 ring-[#e2e8e4]">
           <p class="text-xs font-medium uppercase tracking-wide text-[#6a776f]">Opted out</p>
-          <p class="mt-2 text-2xl font-semibold"><%= directory[:consents].count { |consent| !consent.active? } %></p>
+          <p class="mt-2 text-2xl font-semibold"><%= listed_consents.count { |consent| !consent.active? } %></p>
         </div>
         <div class="rounded-xl bg-white px-4 py-4 ring-1 ring-[#e2e8e4]">
           <p class="text-xs font-medium uppercase tracking-wide text-[#6a776f]">Seen on campaigns or replies</p>
@@ -41,6 +50,25 @@
       </div>
 
       <div class="grid gap-3 md:grid-cols-2">
+        <% directory[:contacts].each do |contact| %>
+          <% consent = consents_by_phone[contact.phone_number] %>
+          <% status = consent ? (consent.active? ? "opted_in" : "opted_out") : "saved" %>
+          <article class="flex items-start gap-3 rounded-xl bg-white p-4 ring-1 ring-[#e2e8e4]" data-directory-target="row" data-phone="<%= contact.phone_number %>" data-name="<%= contact.name %>" data-source="Added by hand" data-status="<%= status %>">
+            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#e7f6ee] text-sm font-semibold text-[#0e733c]"><%= contact_initials(contact.phone_number, contact.name) %></span>
+            <span class="min-w-0">
+              <span class="block font-medium"><%= contact.display_name %></span>
+              <% if contact.name.present? %>
+                <span class="mt-1 block text-sm text-[#5c6b63]"><%= contact.phone_number %></span>
+              <% end %>
+              <span class="mt-1 block text-sm text-[#5c6b63]">Added by hand · <%= stamp(contact.created_at) %></span>
+              <% if consent %>
+                <span class="mt-2 inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium <%= consent.active? ? "bg-[#e5f6ec] text-[#0f7a3e]" : "bg-[#fde8e4] text-[#9f2d2d]" %>"><%= consent.active? ? "Opted in" : "Opted out" %></span>
+              <% else %>
+                <span class="mt-2 inline-flex items-center rounded-full bg-[#e7f6ee] px-2.5 py-1 text-xs font-medium text-[#0e733c]">Saved</span>
+              <% end %>
+            </span>
+          </article>
+        <% end %>
         <% directory[:consents].each do |consent| %>
           <article class="flex items-start gap-3 rounded-xl bg-white p-4 ring-1 ring-[#e2e8e4]" data-directory-target="row" data-phone="<%= consent.phone_number %>" data-source="<%= consent.source.humanize %>" data-status="<%= consent.active? ? "opted_in" : "opted_out" %>">
             <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#e7f6ee] text-sm font-semibold text-[#0e733c]"><%= contact_initials(consent.phone_number) %></span>

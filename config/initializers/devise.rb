@@ -143,7 +143,9 @@ Devise.setup do |config|
   # without confirming their account.
   # Default is 0.days, meaning the user cannot access the website without
   # confirming their account.
-  config.allow_unconfirmed_access_for = 0.days
+  # Temporary: signup skips confirmation mail, so new accounts must be able to
+  # sign in without confirming. Restore 0.days when confirmation mail is back.
+  config.allow_unconfirmed_access_for = nil
 
   # A period that the user is allowed to confirm their account before their
   # token becomes invalid. For example, if set to 3.days, the user can confirm

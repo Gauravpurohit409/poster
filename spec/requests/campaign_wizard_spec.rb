@@ -26,7 +26,18 @@ RSpec.describe "Campaign wizard", type: :request do
     expect(response.body).to include("Paste numbers")
     expect(response.body).to include("CSV upload")
     expect(response.body).to include("Audience summary")
-    expect(response.body).to include("Tags and lists are not on this workspace yet")
+    expect(response.body).to include("No tags or lists yet")
+  end
+
+  it "shows tag and list chips when the workspace has them" do
+    user.tags.create!(name: "vip")
+    user.contact_lists.create!(name: "Weekend")
+
+    get new_campaign_path
+
+    expect(response.body).to include("Tag · vip")
+    expect(response.body).to include("List · Weekend")
+    expect(response.body).not_to include("No tags or lists yet")
   end
 
   it "saves an incomplete draft from the first step" do

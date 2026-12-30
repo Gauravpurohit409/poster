@@ -80,7 +80,6 @@ module Campaigns
       when "picked"
         @contact_phones
       when "tag"
-        # TAGS_AND_LISTS: resolved through AudienceDirectory once tags exist.
         @directory.from_tag(@tag_id)
       when "list"
         @directory.from_list(@list_id)

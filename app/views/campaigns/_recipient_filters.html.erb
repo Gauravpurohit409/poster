@@ -1,0 +1,21 @@
+<div class="mt-5 rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6" data-testid="campaign-recipient-filters">
+  <%= form_with url: campaign_path(campaign), method: :get, class: "grid gap-3 md:grid-cols-[minmax(0,1.4fr)_160px_120px_auto_auto] md:items-end" do %>
+    <% if query.funnel != "overview" %>
+      <%= hidden_field_tag :funnel, query.funnel %>
+    <% end %>
+    <label class="block text-sm">
+      Search by phone or name
+      <%= search_field_tag :q, query.q, placeholder: "Phone or name", class: field_class %>
+    </label>
+    <label class="block text-sm">
+      Status
+      <%= select_tag :status, options_for_select([ [ "All statuses", "" ] ] + CampaignRecipient::STATUSES.map { |status| [ status.humanize, status ] }, query.status), class: field_class %>
+    </label>
+    <label class="block text-sm">
+      Rows
+      <%= select_tag :per, options_for_select(Campaigns::RecipientQuery::PER_PAGE_OPTIONS.map { |count| [ count, count ] }, query.per_page), class: field_class %>
+    </label>
+    <%= submit_tag "Apply", class: btn_primary %>
+    <%= link_to "Export CSV", campaign_export_path_for(campaign, query), class: btn_secondary %>
+  <% end %>
+</div>

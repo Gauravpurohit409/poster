@@ -1,7 +1,7 @@
 require "csv"
 
 class CampaignsController < ApplicationController
-  before_action :set_campaign, only: %i[show edit update launch cancel destroy invalid_numbers]
+  before_action :set_campaign, only: %i[show edit update launch cancel destroy export invalid_numbers]
   before_action :load_wizard_collections, only: %i[new create edit update audience_preview download_invalid]
 
   def index
@@ -12,6 +12,7 @@ class CampaignsController < ApplicationController
     @template = selected_template
     @campaign = current_user.campaigns.new(name: default_campaign_name, audience_source: "paste", template: @template)
     @directory = Campaigns::AudienceDirectory.new(current_user)
+    apply_broadcast_prefill
     prepare_wizard
   end
 
@@ -42,7 +43,29 @@ class CampaignsController < ApplicationController
   end
 
   def show
-    @recipients = @campaign.recipients.order(:id)
+    load_campaign_results
+  end
+
+  def export
+    query = Campaigns::RecipientQuery.new(@campaign, filter_params)
+    names = helpers.campaign_contact_names(@campaign, query.relation)
+    csv = CSV.generate do |out|
+      out << %w[phone name status error_code failure_reason sent_at delivered_at read_at variables]
+      query.relation.find_each do |recipient|
+        out << [
+          recipient.phone_number,
+          helpers.recipient_display_name(recipient, names),
+          recipient.status,
+          recipient.error_code,
+          recipient.error_message,
+          recipient.sent_at&.iso8601,
+          recipient.delivered_at&.iso8601,
+          recipient.read_at&.iso8601,
+          recipient.parameters.to_h.to_json
+        ]
+      end
+    end
+    send_data csv, filename: "#{@campaign.name.parameterize.presence || "campaign"}-recipients.csv", type: "text/csv"
   end
 
   def sample
@@ -89,7 +112,7 @@ class CampaignsController < ApplicationController
       notice = @campaign.scheduled? ? "Campaign scheduled for #{view_context.stamp(@campaign.scheduled_at)}." : "Campaign is sending."
       redirect_to @campaign, notice: notice
     else
-      @recipients = @campaign.recipients.order(:id)
+      load_campaign_results
       render :show, status: :unprocessable_entity
     end
   end
@@ -146,13 +169,30 @@ class CampaignsController < ApplicationController
     render :new, status: :unprocessable_entity
   end
 
+  def apply_broadcast_prefill
+    return if session[:broadcast_audience].blank?
+
+    phones = Array(session.delete(:broadcast_audience)).map { |phone| PhoneNumbers.normalize(phone) }.reject(&:blank?)
+    @broadcast_excluded = session.delete(:broadcast_excluded).to_i
+    @broadcast_phones = phones
+  end
+
   def prepare_wizard
     @start_step = wizard_start_step
-    @audience_source = params[:audience_source].presence || @campaign.audience_source.presence || "paste"
-    @contact_selection = params[:contact_selection].presence || @campaign.audience_config.to_h["contact_selection"].presence || "all_opted_in"
-    @contact_phones = Array(params[:contact_phones].presence || @campaign.audience_config.to_h["contact_phones"])
-    @audience_text = params[:audience_text].presence || @campaign.audience_config.to_h["audience_text"].presence || saved_audience_text
     config = @campaign.audience_config.to_h
+    if @broadcast_phones.present?
+      @audience_source = "contacts"
+      @contact_selection = "picked"
+      @contact_phones = @broadcast_phones
+      @audience_text = @broadcast_phones.join("\n")
+    else
+      @audience_source = params[:audience_source].presence || @campaign.audience_source.presence || "paste"
+      @contact_selection = params[:contact_selection].presence || config["contact_selection"].presence || "all_opted_in"
+      @contact_phones = Array(params[:contact_phones].presence || config["contact_phones"])
+      @audience_text = params[:audience_text].presence || config["audience_text"].presence || saved_audience_text
+    end
+    @tag_id = params[:tag_id].presence || config["tag_id"]
+    @list_id = params[:list_id].presence || config["list_id"]
     @consent_source_note = params[:consent_source_note].presence || @campaign.consent_source_note
     @consent_confirmed = params[:consent_confirmed] == "1" || config["consent_confirmed"] == true
     @send_mode = params[:send_mode].presence || config["send_mode"].presence || (@campaign.scheduled_at.present? ? "schedule" : "now")
@@ -170,15 +210,16 @@ class CampaignsController < ApplicationController
   end
 
   def preview_audience
+    config = @campaign&.audience_config.to_h
     Campaigns::AudienceBuilder.call(
       user: current_user,
-      source: params[:audience_source].presence || @campaign&.audience_source || "paste",
-      text: params[:audience_text].presence || @campaign&.audience_config.to_h["audience_text"] || saved_audience_text,
+      source: params[:audience_source].presence || @audience_source || @campaign&.audience_source || "paste",
+      text: params[:audience_text].presence || @audience_text || config["audience_text"] || saved_audience_text,
       file: params[:audience_file],
-      contact_selection: params[:contact_selection].presence || @campaign&.audience_config.to_h["contact_selection"],
-      contact_phones: params[:contact_phones].presence || @campaign&.audience_config.to_h["contact_phones"],
-      tag_id: params[:tag_id].presence || @campaign&.audience_config.to_h["tag_id"],
-      list_id: params[:list_id].presence || @campaign&.audience_config.to_h["list_id"]
+      contact_selection: params[:contact_selection].presence || @contact_selection || config["contact_selection"],
+      contact_phones: params[:contact_phones].presence || @contact_phones || config["contact_phones"],
+      tag_id: params[:tag_id].presence || @tag_id || config["tag_id"],
+      list_id: params[:list_id].presence || @list_id || config["list_id"]
     )
   end
 
@@ -224,7 +265,7 @@ class CampaignsController < ApplicationController
     chosen = current_user.templates.approved.find_by(id: params[:variant_template_id])
     if chosen.nil?
       @campaign.errors.add(:base, "Choose an approved template for version B")
-      @recipients = @campaign.recipients.order(:id)
+      load_campaign_results
       render :show, status: :unprocessable_entity
       return
     end
@@ -232,12 +273,23 @@ class CampaignsController < ApplicationController
     @campaign.variant_template = chosen
     return if @campaign.valid?
 
-    @recipients = @campaign.recipients.order(:id)
+    load_campaign_results
     render :show, status: :unprocessable_entity
   end
 
   def set_campaign
-    @campaign = current_user.campaigns.includes(:template).find(params[:id])
+    @campaign = current_user.campaigns.includes(:template, :variant_template).find(params[:id])
+  end
+
+  def load_campaign_results
+    @query = Campaigns::RecipientQuery.new(@campaign, filter_params)
+    @results = Campaigns::Results.new(@campaign)
+    @recipients = @query.paginated
+    @recipient_names = helpers.campaign_contact_names(@campaign, @recipients)
+  end
+
+  def filter_params
+    params.permit(:funnel, :status, :q, :page, :per)
   end
 
   def parsed_schedule

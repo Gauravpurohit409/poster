@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_30_120000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_30_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -106,6 +106,52 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_30_120000) do
     t.index ["user_id"], name: "index_consents_on_user_id"
   end
 
+  create_table "contact_attributes", force: :cascade do |t|
+    t.bigint "contact_id", null: false
+    t.string "key", null: false
+    t.string "value"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["contact_id", "key"], name: "index_contact_attributes_on_contact_id_and_key", unique: true
+    t.index ["contact_id"], name: "index_contact_attributes_on_contact_id"
+  end
+
+  create_table "contact_lists", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "name"], name: "index_contact_lists_on_user_id_and_name", unique: true
+    t.index ["user_id"], name: "index_contact_lists_on_user_id"
+  end
+
+  create_table "contact_tags", force: :cascade do |t|
+    t.bigint "contact_id", null: false
+    t.bigint "tag_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["contact_id", "tag_id"], name: "index_contact_tags_on_contact_id_and_tag_id", unique: true
+    t.index ["contact_id"], name: "index_contact_tags_on_contact_id"
+    t.index ["tag_id"], name: "index_contact_tags_on_tag_id"
+  end
+
+  create_table "contacts", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "phone_number", null: false
+    t.string "name"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "source", default: "manual_entry", null: false
+    t.datetime "blocked_at"
+    t.datetime "last_seen_at"
+    t.index ["user_id", "blocked_at"], name: "index_contacts_on_user_id_and_blocked_at"
+    t.index ["user_id", "created_at"], name: "index_contacts_on_user_id_and_created_at"
+    t.index ["user_id", "last_seen_at"], name: "index_contacts_on_user_id_and_last_seen_at"
+    t.index ["user_id", "phone_number"], name: "index_contacts_on_user_id_and_phone_number", unique: true
+    t.index ["user_id", "source"], name: "index_contacts_on_user_id_and_source"
+    t.index ["user_id"], name: "index_contacts_on_user_id"
+  end
+
   create_table "data_deletion_requests", force: :cascade do |t|
     t.string "confirmation_code", null: false
     t.string "meta_user_id"
@@ -129,6 +175,16 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_30_120000) do
     t.index ["whatsapp_account_id"], name: "index_inbound_messages_on_whatsapp_account_id"
   end
 
+  create_table "list_members", force: :cascade do |t|
+    t.bigint "contact_list_id", null: false
+    t.bigint "contact_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["contact_id"], name: "index_list_members_on_contact_id"
+    t.index ["contact_list_id", "contact_id"], name: "index_list_members_on_contact_list_id_and_contact_id", unique: true
+    t.index ["contact_list_id"], name: "index_list_members_on_contact_list_id"
+  end
+
   create_table "marketing_suppressions", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.string "phone_digest", null: false
@@ -136,6 +192,15 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_30_120000) do
     t.datetime "updated_at", null: false
     t.index ["user_id", "phone_digest"], name: "index_marketing_suppressions_on_user_id_and_phone_digest", unique: true
     t.index ["user_id"], name: "index_marketing_suppressions_on_user_id"
+  end
+
+  create_table "tags", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "name"], name: "index_tags_on_user_id_and_name", unique: true
+    t.index ["user_id"], name: "index_tags_on_user_id"
   end
 
   create_table "templates", force: :cascade do |t|
@@ -230,8 +295,16 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_30_120000) do
   add_foreign_key "campaigns", "templates", column: "variant_template_id"
   add_foreign_key "campaigns", "users"
   add_foreign_key "consents", "users"
+  add_foreign_key "contact_attributes", "contacts"
+  add_foreign_key "contact_lists", "users"
+  add_foreign_key "contact_tags", "contacts"
+  add_foreign_key "contact_tags", "tags"
+  add_foreign_key "contacts", "users"
   add_foreign_key "inbound_messages", "whatsapp_accounts"
+  add_foreign_key "list_members", "contact_lists"
+  add_foreign_key "list_members", "contacts"
   add_foreign_key "marketing_suppressions", "users"
+  add_foreign_key "tags", "users"
   add_foreign_key "templates", "users"
   add_foreign_key "whatsapp_accounts", "users"
 end

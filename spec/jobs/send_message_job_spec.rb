@@ -86,14 +86,28 @@ RSpec.describe SendMessageJob do
     expect(replacement.reload.error_code).to eq("opted_out")
   end
 
-  it "still sends a utility message to someone who opted out" do
+  it "does not send a utility message to someone who opted out" do
     user = create(:user)
     recipient = running_campaign(user, category: "UTILITY")
     Consent.revoke!(user: user, phone_number: recipient.phone_number, reason: "stop")
+    expect(Meta::Client).not_to receive(:new)
 
     described_class.perform_now(recipient.id)
 
-    expect(recipient.reload.status).to eq("sent")
+    expect(recipient.reload.status).to eq("failed")
+    expect(recipient.error_code).to eq("opted_out")
+  end
+
+  it "does not send to a blocked contact" do
+    user = create(:user)
+    recipient = running_campaign(user, category: "UTILITY")
+    user.contacts.create!(phone_number: recipient.phone_number, blocked_at: Time.current)
+    expect(Meta::Client).not_to receive(:new)
+
+    described_class.perform_now(recipient.id)
+
+    expect(recipient.reload.status).to eq("failed")
+    expect(recipient.error_code).to eq("blocked")
   end
 
   it "skips a marketing send after the person replies STOP" do

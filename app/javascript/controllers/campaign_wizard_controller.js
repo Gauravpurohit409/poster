@@ -82,6 +82,23 @@ export default class extends Controller {
     if (step >= 3) this.fillReview()
   }
 
+  chooseTag() {
+    this.selectContactMode("tag")
+  }
+
+  chooseList() {
+    this.selectContactMode("list")
+  }
+
+  selectContactMode(mode) {
+    const input = this.element.querySelector(`[name='contact_selection'][value='${mode}']`)
+    if (input) {
+      input.checked = true
+      input.closest("label")?.classList.remove("hidden")
+    }
+    this.refreshSummary()
+  }
+
   sourceChanged() {
     const source = this.selectedSource()
     if (this.hasContactsPanelTarget) this.contactsPanelTarget.classList.toggle("hidden", source !== "contacts")

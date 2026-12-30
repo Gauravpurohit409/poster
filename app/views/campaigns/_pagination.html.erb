@@ -1,0 +1,17 @@
+<div class="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm text-[#5c6b63]" data-testid="campaign-recipient-pagination">
+  <p>
+    <% if query.total_count.zero? %>
+      0 of 0
+    <% else %>
+      <%= query.range_start %>–<%= query.range_end %> of <%= query.total_count %>
+    <% end %>
+  </p>
+  <div class="flex gap-2">
+    <% if query.page > 1 %>
+      <%= link_to "Previous", campaign_results_path(campaign, query, page: query.page - 1), class: btn_secondary %>
+    <% end %>
+    <% if query.page < query.total_pages %>
+      <%= link_to "Next", campaign_results_path(campaign, query, page: query.page + 1), class: btn_secondary %>
+    <% end %>
+  </div>
+</div>

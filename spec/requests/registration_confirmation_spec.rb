@@ -1,25 +1,34 @@
 require "rails_helper"
 
 RSpec.describe "Registration confirmation", type: :request do
-  it "sends a confirmation email and does not sign the new desk in" do
+  it "does not send a confirmation email and lets the new desk in" do
     expect {
       post user_registration_path, params: {
         user: { name: "Asha Menon", company: "Northwind", email: "asha@marquee.test", password: "password123", password_confirmation: "password123" }
       }
-    }.to change { ActionMailer::Base.deliveries.size }.by(1)
+    }.not_to change { ActionMailer::Base.deliveries.size }
 
     user = User.find_by(email: "asha@marquee.test")
+    expect(user).to be_present
     expect(user.confirmed_at).to be_nil
-    expect(ActionMailer::Base.deliveries.last.to).to eq([ "asha@marquee.test" ])
 
     get dashboard_path
-    expect(response).to redirect_to(new_user_session_path)
+    expect(response).to have_http_status(:success)
   end
 
-  it "confirms the account from the email link" do
+  it "lets a newly registered desk sign in without confirming" do
     post user_registration_path, params: {
       user: { name: "Asha Menon", email: "asha@marquee.test", password: "password123", password_confirmation: "password123" }
     }
+    delete destroy_user_session_path
+
+    post user_session_path, params: { user: { email: "asha@marquee.test", password: "password123" } }
+    expect(response).to redirect_to(dashboard_path)
+  end
+
+  it "confirms the account from a confirmation token" do
+    user = create(:user, :unconfirmed, email: "asha@marquee.test")
+    user.send_confirmation_instructions
     token = ActionMailer::Base.deliveries.last.body.encoded[/confirmation_token=([^"&\s]+)/, 1]
 
     get user_confirmation_path(confirmation_token: token)
@@ -29,13 +38,12 @@ RSpec.describe "Registration confirmation", type: :request do
     expect(response).to redirect_to(dashboard_path)
   end
 
-  it "refuses an unconfirmed sign-in" do
+  it "lets an unconfirmed desk sign in" do
     create(:user, :unconfirmed, email: "pending@marquee.test")
 
     post user_session_path, params: { user: { email: "pending@marquee.test", password: "password123" } }
-    follow_redirect!
 
-    expect(response.body).to match(/confirm your email/i)
+    expect(response).to redirect_to(dashboard_path)
   end
 
   it "locks the account after five failed sign-ins" do

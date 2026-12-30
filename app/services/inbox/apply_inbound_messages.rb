@@ -41,6 +41,11 @@ module Inbox
       elsif START_WORDS.include?(word)
         Consent.restore!(user: account.user, phone_number: from)
       end
+
+      contact = Contact.find_or_initialize_by(user: account.user, phone_number: from)
+      contact.source = "inbound_message" if contact.new_record?
+      contact.last_seen_at = Time.zone.at(message["timestamp"].to_i)
+      contact.save if contact.changed?
     end
 
     def text_of(message)
