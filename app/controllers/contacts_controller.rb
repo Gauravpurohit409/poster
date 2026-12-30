@@ -93,7 +93,10 @@ class ContactsController < ApplicationController
     session[:broadcast_audience] = sendable.map(&:phone_number)
     session[:broadcast_excluded] = excluded
     notice = "Audience preselected from Contacts."
-    notice = "#{notice} #{excluded} opted-out or blocked contacts were excluded." if excluded.positive?
+    if excluded.positive?
+      noun = excluded == 1 ? "contact was" : "contacts were"
+      notice = "#{notice} #{excluded} opted-out or blocked #{noun} excluded."
+    end
     redirect_to new_campaign_path, notice: notice
   end
 

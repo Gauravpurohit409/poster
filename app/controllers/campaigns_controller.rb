@@ -31,6 +31,8 @@ class CampaignsController < ApplicationController
     end
 
     parsed = Campaigns::AudienceParser.call(text: params[:audience_text], file: params[:audience_file])
+    exclusion = Campaigns::AudienceExclusion.call(user: current_user, rows: parsed.recipients)
+    @audience_excluded = exclusion.excluded.size
     defaults = default_parameters_for(@template)
     note = params[:consent_source_note].to_s.strip
     apply_media
@@ -50,16 +52,20 @@ class CampaignsController < ApplicationController
 
     Campaign.transaction do
       @campaign.default_parameters = defaults
-      @campaign.total_recipients = parsed.errors.any? ? 0 : parsed.recipients.size
+      @campaign.total_recipients = parsed.errors.any? ? 0 : exclusion.kept.size
       valid = @campaign.valid?
       parsed.errors.each { |message| @campaign.errors.add(:base, message) }
-      if parsed.recipients.empty? && parsed.errors.empty?
-        @campaign.errors.add(:base, "Add at least one phone number")
+      if exclusion.kept.empty? && parsed.errors.empty?
+        if exclusion.excluded.any?
+          @campaign.errors.add(:base, "Every number on this list opted out or is blocked. They cannot receive messages.")
+        else
+          @campaign.errors.add(:base, "Add at least one phone number")
+        end
       end
-      raise ActiveRecord::Rollback unless valid && parsed.errors.empty? && parsed.recipients.any?
+      raise ActiveRecord::Rollback unless valid && parsed.errors.empty? && exclusion.kept.any?
 
       @campaign.save!
-      parsed.recipients.each do |row|
+      exclusion.kept.each do |row|
         @campaign.recipients.create!(phone_number: row.phone, parameters: row.parameters)
         Consent.record!(
           user: current_user,
@@ -68,12 +74,18 @@ class CampaignsController < ApplicationController
           wording: note.truncate(500)
         )
       end
-      @campaign.update!(total_recipients: parsed.recipients.size)
+      @campaign.update!(total_recipients: exclusion.kept.size)
       saved = true
     end
 
     if saved
-      redirect_to @campaign, notice: "Campaign saved as a draft. Launch it when the audience looks right."
+      notice = "Campaign saved as a draft. Launch it when the audience looks right."
+      if exclusion.excluded.any?
+        count = exclusion.excluded.size
+        noun = count == 1 ? "number was" : "numbers were"
+        notice = "#{notice} #{count} opted-out or blocked #{noun} excluded."
+      end
+      redirect_to @campaign, notice: notice
     else
       render :new, status: :unprocessable_entity
     end
