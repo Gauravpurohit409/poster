@@ -5,6 +5,7 @@ Rails.application.routes.draw do
   get "privacy", to: "pages#privacy"
   get "terms", to: "pages#terms"
   get "inbox", to: "inbox#index", as: :inbox
+  resources :contacts, only: %i[new create]
   get "data_deletion/:code", to: "data_deletion#show", as: :data_deletion_status
   get "dashboard", to: "dashboard#show", as: :dashboard
 

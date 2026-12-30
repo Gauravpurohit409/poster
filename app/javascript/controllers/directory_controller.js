@@ -13,7 +13,8 @@ export default class extends Controller {
     let visible = 0
 
     this.rowTargets.forEach((row) => {
-      const matchesQuery = !query || row.dataset.phone.toLowerCase().includes(query) || row.dataset.source.toLowerCase().includes(query)
+      const name = (row.dataset.name || "").toLowerCase()
+      const matchesQuery = !query || row.dataset.phone.toLowerCase().includes(query) || row.dataset.source.toLowerCase().includes(query) || name.includes(query)
       const matchesFilter = filter === "all" || row.dataset.status === filter
       const show = matchesQuery && matchesFilter
       row.classList.toggle("hidden", !show)

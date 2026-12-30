@@ -1,0 +1,25 @@
+<% content_for :title, "Add contact — #{app_name}" %>
+<% content_for :heading, "Add contact" %>
+<% content_for :subheading, "Save a number on this workspace. A phone number with a country code is required. A name is optional." %>
+
+<%= render "shared/errors", record: @contact %>
+
+<%= form_with model: @contact, class: "max-w-xl space-y-5" do |form| %>
+  <div class="rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6">
+    <div>
+      <%= form.label :name, "Name", class: label_class %>
+      <%= form.text_field :name, maxlength: 80, placeholder: "Asha Menon", class: field_class, autocomplete: "name" %>
+      <p class="mt-1 text-xs text-[#6a776f]">Optional. Shown on the Contacts list when you add one.</p>
+    </div>
+    <div class="mt-4">
+      <%= form.label :phone_number, "Phone number", class: label_class %>
+      <%= form.telephone_field :phone_number, required: true, placeholder: "919830001111", class: field_class, autocomplete: "tel" %>
+      <p class="mt-1 text-xs text-[#6a776f]">Include the country code. Spaces and a leading + are fine.</p>
+    </div>
+  </div>
+
+  <div class="flex flex-wrap gap-2">
+    <%= form.submit "Save contact", class: btn_primary, data: { turbo_submits_with: "Saving…" } %>
+    <%= link_to "Cancel", contacts_inbox_path, class: btn_secondary %>
+  </div>
+<% end %>

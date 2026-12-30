@@ -23,4 +23,13 @@ RSpec.describe User, type: :model do
 
     expect(Consent.where(user_id: user.id)).to be_empty
   end
+
+  it "removes contacts when the desk is deleted" do
+    user = create(:user)
+    user.contacts.create!(phone_number: "919830001111", name: "Asha Menon")
+
+    user.destroy!
+
+    expect(Contact.where(user_id: user.id)).to be_empty
+  end
 end
