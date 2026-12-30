@@ -4,7 +4,10 @@
 <% content_for :actions do %>
   <%= link_to "Template", @campaign.template, class: btn_secondary %>
   <% if @campaign.draft? %>
+    <%= link_to "Resume draft", edit_campaign_path(@campaign), class: btn_secondary %>
     <%= button_to "Delete draft", @campaign, method: :delete, class: btn_danger, form: { data: { turbo_confirm: "Delete this draft campaign?" } } %>
+  <% elsif @campaign.scheduled? %>
+    <%= link_to "Edit schedule", edit_campaign_path(@campaign), class: btn_secondary %>
   <% end %>
 <% end %>
 

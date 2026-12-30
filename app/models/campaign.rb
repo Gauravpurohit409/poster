@@ -7,7 +7,11 @@ class Campaign < ApplicationRecord
     "AUTHENTICATION" => BigDecimal("0.00391")
   }.freeze
 
+  AUDIENCE_SOURCES = %w[contacts paste csv].freeze
+
   include MediaSource
+
+  attr_accessor :allow_incomplete_draft
 
   belongs_to :user
   belongs_to :template
@@ -17,10 +21,11 @@ class Campaign < ApplicationRecord
   media_source :media,
     url: :media_url,
     format: -> { template&.header_format },
-    required: -> { template&.media_type? && (new_record? || draft?) }
+    required: -> { template&.media_type? && (new_record? || draft?) && !allow_incomplete_draft }
 
   validates :name, presence: true, length: { maximum: 120 }
   validates :status, inclusion: { in: STATUSES }
+  validates :audience_source, inclusion: { in: AUDIENCE_SOURCES }
   validate :template_belongs_to_user
   validate :variant_template_matches
 
@@ -57,6 +62,16 @@ class Campaign < ApplicationRecord
 
   def estimated_delivery_cost
     DELIVERY_RATES.fetch(template.category, BigDecimal("0")) * delivered_count
+  end
+
+  def estimated_send_cost(recipient_count = total_recipients)
+    return BigDecimal("0") if template.blank?
+
+    DELIVERY_RATES.fetch(template.category, BigDecimal("0")) * recipient_count.to_i
+  end
+
+  def editable?
+    draft? || scheduled?
   end
 
   def high_failure_rate?

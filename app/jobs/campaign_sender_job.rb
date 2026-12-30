@@ -3,26 +3,39 @@ class CampaignSenderJob < ApplicationJob
 
   def perform(campaign_id)
     campaign = Campaign.find(campaign_id)
-    return unless %w[running scheduled].include?(campaign.status)
-    return if campaign.scheduled_at.present? && campaign.scheduled_at.future?
+    recipient_ids = []
+    gap = 0.02
 
-    unless campaign.template.approved? && (campaign.variant_template.nil? || campaign.variant_template.approved?)
-      campaign.update!(
-        status: "failed",
-        failure_reason: "The template was no longer approved when the send started.",
-        completed_at: Time.current
-      )
-      campaign.broadcast_progress
-      return
+    campaign.with_lock do
+      return unless %w[running scheduled].include?(campaign.status)
+
+      if campaign.scheduled? && campaign.scheduled_at.present? && campaign.scheduled_at.future?
+        CampaignSenderJob.set(wait_until: campaign.scheduled_at).perform_later(campaign.id)
+        return
+      end
+
+      unless campaign.template.approved? && (campaign.variant_template.nil? || campaign.variant_template.approved?)
+        campaign.update!(
+          status: "failed",
+          failure_reason: "The template was no longer approved when the send started.",
+          completed_at: Time.current
+        )
+        campaign.broadcast_progress
+        return
+      end
+
+      campaign.update!(status: "running", started_at: campaign.started_at || Time.current)
+      account = campaign.user.whatsapp_account
+      gap = account&.demo_mode? ? 0.15 : 0.02
+
+      campaign.recipients.where(status: "pending").find_each do |recipient|
+        recipient.mark_queued!
+        recipient_ids << recipient.id
+      end
     end
 
-    campaign.update!(status: "running", started_at: campaign.started_at || Time.current)
-    account = campaign.user.whatsapp_account
-    gap = account&.demo_mode? ? 0.15 : 0.02
-
-    campaign.recipients.where(status: "pending").find_each.with_index do |recipient, index|
-      recipient.mark_queued!
-      SendMessageJob.set(wait: index * gap).perform_later(recipient.id)
+    recipient_ids.each_with_index do |recipient_id, index|
+      SendMessageJob.set(wait: index * gap).perform_later(recipient_id)
     end
 
     campaign.refresh_completion! if campaign.recipients.where(status: %w[pending queued]).none?

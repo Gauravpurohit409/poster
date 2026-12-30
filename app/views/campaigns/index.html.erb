@@ -29,7 +29,7 @@
       <span>Status</span>
     </div>
     <% @campaigns.each do |campaign| %>
-      <%= link_to campaign, class: "grid gap-2 border-t border-[#eef2f0] px-5 py-4 transition hover:bg-[#f7faf8] sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_120px_120px] sm:items-center sm:gap-3" do %>
+      <%= link_to (campaign.draft? ? edit_campaign_path(campaign) : campaign), class: "grid gap-2 border-t border-[#eef2f0] px-5 py-4 transition hover:bg-[#f7faf8] sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_120px_120px] sm:items-center sm:gap-3" do %>
         <span class="font-medium"><%= campaign.name %></span>
         <span class="text-sm text-[#5c6b63]"><%= campaign.template.name %></span>
         <span class="text-sm text-[#5c6b63]"><%= pluralize(campaign.total_recipients, "person") %> · <%= campaign.delivered_count %> delivered</span>
