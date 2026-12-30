@@ -9,6 +9,10 @@ class ProcessWebhookJob < ApplicationJob
       Inbox::ApplyInboundMessages.call(event.payload)
     when "account_update"
       Accounts::ApplyAccountUpdate.call(event.payload)
+    when "phone_number_name_update"
+      Profiles::ApplyNameUpdate.call(event.payload)
+    when "business_username_updates"
+      Profiles::ApplyUsernameUpdate.call(event.payload)
     end
     event.update!(processed: true, error_message: nil)
   rescue StandardError => error

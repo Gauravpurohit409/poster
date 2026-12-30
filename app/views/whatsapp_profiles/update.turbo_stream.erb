@@ -1,0 +1,3 @@
+<%= turbo_stream.replace "whatsapp_profile" do %>
+  <%= render "profile", profile: @profile, account: @account, notices: @notices, status_message: @status_message, status_kind: @status_kind, transfer_required: @transfer_required, pending_username: @pending_username %>
+<% end %>
