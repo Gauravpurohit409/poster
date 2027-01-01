@@ -18,7 +18,8 @@ export default class extends Controller {
   filter() {
     const query = (this.hasQueryTarget ? this.queryTarget.value : "").trim().toLowerCase()
     this.threadTargets.forEach((thread) => {
-      const haystack = `${thread.dataset.number} ${thread.dataset.preview || ""}`.toLowerCase()
+      const { number, preview, search } = thread.dataset
+      const haystack = [ number, preview, search ].filter(Boolean).join(" ").toLowerCase()
       thread.classList.toggle("hidden", Boolean(query) && !haystack.includes(query))
     })
   }

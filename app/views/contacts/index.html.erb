@@ -69,7 +69,7 @@
             <input type="hidden" name="list_id" value="<%= params[:list_id] %>">
           <% end %>
           <input type="hidden" name="filters" value="<%= params[:filters] %>" data-contact-filter-keep>
-          <input type="search" name="q" value="<%= params[:q] %>" placeholder="Search first name, last name, phone, or source" class="w-full rounded-lg border border-[#d7e0db] bg-white px-4 py-2 text-sm">
+          <input type="search" name="q" value="<%= params[:q] %>" placeholder="Search name, phone, username, or source" class="w-full rounded-lg border border-[#d7e0db] bg-white px-4 py-2 text-sm">
           <button type="submit" class="<%= btn_secondary %>">Search</button>
         <% end %>
         <button type="button" class="<%= btn_secondary %>" data-controller="dialog" data-action="dialog#open" data-dialog-id-param="contact-filter-dialog">Filters<%= " · #{@filters.size}" if @filters.any? %></button>
@@ -141,8 +141,8 @@
                 <% end %>
                 <td class="px-3 py-3">
                   <%= link_to contact.display_name, edit_contact_path(contact), class: "block font-medium text-[#0e733c]" %>
-                  <% if contact.name.present? %>
-                    <span class="block text-xs text-[#5c6b63]"><%= contact.phone_number %></span>
+                  <% if contact.name.present? && contact.number_label != contact.display_name %>
+                    <span class="block text-xs text-[#5c6b63]"><%= contact.number_label %></span>
                   <% end %>
                 </td>
                 <% if manager? %>

@@ -13,7 +13,7 @@ module Contacts
     end
 
     def call
-      consents = @project.consents.to_a
+      consents = @project.consents.where.not(phone_number: nil).to_a
       inbound = inbound_last_seen
       recipients = recipient_numbers
 
@@ -37,7 +37,7 @@ module Contacts
     private
 
     def inbound_last_seen
-      @project.inbound_messages.group(:from_number).maximum(:received_at)
+      @project.inbound_messages.where.not(from_number: nil).group(:from_number).maximum(:received_at)
     end
 
     def recipient_numbers

@@ -7,6 +7,7 @@ class Project < ApplicationRecord
   has_many :campaigns, dependent: :destroy
   has_many :templates, dependent: :destroy
   has_many :consents, dependent: :destroy
+  has_many :ad_referrals, dependent: :delete_all
   has_many :contacts, dependent: :destroy
   has_many :tags, dependent: :destroy
   has_many :contact_lists, dependent: :destroy

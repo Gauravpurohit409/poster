@@ -12,23 +12,27 @@ class Contact < ApplicationRecord
   DIRECTORY_SOURCES = {
     "manual_entry" => "Added by hand",
     "campaign_upload" => "Campaign upload",
-    "inbound_message" => "Inbound reply"
+    "inbound_message" => "Inbound reply",
+    "whatsapp_ad" => "WhatsApp ad"
   }.freeze
 
   SOURCES = OPT_IN_SOURCES.merge(DIRECTORY_SOURCES).freeze
 
   include ProjectScoped
+  include WhatsappIdentified
+
+  has_many :ad_referrals, dependent: :destroy
   has_many :contact_tags, dependent: :destroy
   has_many :tags, through: :contact_tags
   has_many :list_members, dependent: :destroy
   has_many :contact_lists, through: :list_members
   has_many :contact_attributes, dependent: :destroy
 
-  before_validation :normalize_phone_number
   before_validation :normalize_person_names
   before_validation :default_source
 
-  validates :phone_number, presence: true, uniqueness: { scope: :project_id, message: "is already on this project" }
+  validates :phone_number, uniqueness: { scope: :project_id, message: "is already on this project", allow_nil: true }
+  validates :bsuid, uniqueness: { scope: :project_id, allow_nil: true }
   validates :name, length: { maximum: 80 }, allow_blank: true
   validates :first_name, length: { maximum: 40 }, allow_blank: true
   validates :last_name, length: { maximum: 40 }, allow_blank: true
@@ -38,7 +42,27 @@ class Contact < ApplicationRecord
   attr_accessor :tag_names, :list_id, :attribute_pairs, :require_opt_in_source
 
   def display_name
-    composed_name.presence || name.presence || phone_number
+    composed_name.presence || name.presence || handle || phone_number.presence || "WhatsApp user"
+  end
+
+  def handle
+    "@#{username}" if username.present?
+  end
+
+  # What to show where a number is expected. Username users may not share one.
+  def number_label
+    phone_number.presence || handle || "Number not shared"
+  end
+
+  # Fills the name from a WhatsApp profile only when the business has not set one.
+  def fill_name_from_profile(profile_name)
+    return if [ name, first_name, last_name ].any?(&:present?)
+
+    first, last = profile_name.to_s.strip.split(/\s+/, 2)
+    return if first.blank?
+
+    self.first_name = first.first(40)
+    self.last_name = last.to_s.first([ 40, 79 - first_name.length ].min).strip.presence
   end
 
   def composed_name
@@ -56,7 +80,11 @@ class Contact < ApplicationRecord
   def consent_record
     return @consent_record if defined?(@consent_record)
 
-    @consent_record = Consent.find_by(project_id: project_id, phone_number: phone_number)
+    # A revoked record wins when the number and the BSUID each have one.
+    @consent_record = Consent.where(project_id: project_id)
+      .for_identity(phones: phone_number, bsuids: bsuid)
+      .order(Arel.sql("revoked_at IS NULL"))
+      .first
   end
 
   def consent_record=(record)
@@ -64,7 +92,7 @@ class Contact < ApplicationRecord
   end
 
   def opted_out?
-    consent_record&.revoked_at.present? || MarketingSuppression.suppressed?(project: project, phone_number: phone_number)
+    consent_record&.revoked_at.present? || MarketingSuppression.suppressed?(project: project, phone_number: phone_number, bsuid: bsuid)
   end
 
   def opted_in?
@@ -151,10 +179,6 @@ class Contact < ApplicationRecord
   end
 
   private
-
-  def normalize_phone_number
-    self.phone_number = PhoneNumbers.normalize(phone_number)
-  end
 
   def normalize_person_names
     self.first_name = first_name.to_s.strip.presence

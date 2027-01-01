@@ -81,17 +81,21 @@ module Meta
       )
     end
 
-    def send_text_message(to:, body:)
+    # +to+ is a phone number. +recipient+ is a business-scoped user id, used only
+    # when there is no number.
+    def send_text_message(body:, to: nil, recipient: nil)
       if demo?
         return { "messages" => [ { "id" => "wamid.demo.#{SecureRandom.hex(12)}" } ] }
       end
 
+      # Without the plus sign Meta may prepend the business's own country code.
+      address = to.present? ? { to: "+#{PhoneNumbers.normalize(to)}" } : { recipient: recipient }
       post(
         "#{@account.phone_number_id}/messages",
         {
           messaging_product: "whatsapp",
           recipient_type: "individual",
-          to: to,
+          **address,
           type: "text",
           text: { preview_url: false, body: body }
         }

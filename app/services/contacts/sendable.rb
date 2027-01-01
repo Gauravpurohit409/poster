@@ -8,10 +8,10 @@ module Contacts
       contact = Contact.find_by(project: project, phone_number: number)
       return true if contact&.blocked?
 
-      consent = Consent.find_by(project: project, phone_number: number)
-      return true if consent&.revoked_at.present?
+      # An opt-out sent under the contact's BSUID covers their number too.
+      return true if Consent.where(project: project).for_identity(phones: number, bsuids: contact&.bsuid).where.not(revoked_at: nil).exists?
 
-      MarketingSuppression.suppressed?(project: project, phone_number: number)
+      MarketingSuppression.suppressed?(project: project, phone_number: number, bsuid: contact&.bsuid)
     end
 
     def filter(phone_numbers:, user: nil, project: nil)

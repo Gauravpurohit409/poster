@@ -102,7 +102,7 @@ class ContactsController < ApplicationController
       redirect_to contacts_path, notice: "Blocked #{contacts.size} contacts. They stay excluded from every send."
     when "opt_out"
       contacts.find_each do |contact|
-        Consent.revoke!(project: current_project, phone_number: contact.phone_number, reason: "blocked_from_contacts")
+        Consent.revoke!(project: current_project, phone_number: contact.phone_number, bsuid: contact.bsuid, reason: "blocked_from_contacts")
       end
       redirect_to contacts_path, notice: "Opted out #{contacts.size} contacts. They stay excluded from every send."
     when "export"
@@ -115,10 +115,11 @@ class ContactsController < ApplicationController
 
   def broadcast
     contacts = selected_contacts
-    sendable = contacts.select(&:sendable?)
-    excluded = contacts.size - sendable.size
+    reachable, without_number = contacts.partition { |contact| contact.phone_number.present? }
+    sendable = reachable.select(&:sendable?)
+    excluded = reachable.size - sendable.size
     if sendable.empty?
-      redirect_to contacts_path, alert: "None of the selected contacts can receive a broadcast. Opted-out and blocked contacts are always excluded."
+      redirect_to contacts_path, alert: "None of the selected contacts can receive a broadcast. Opted-out and blocked contacts are always excluded.#{no_number_note(without_number.size)}"
       return
     end
 
@@ -129,13 +130,20 @@ class ContactsController < ApplicationController
       noun = excluded == 1 ? "contact was" : "contacts were"
       notice = "#{notice} #{excluded} opted-out or blocked #{noun} excluded."
     end
-    redirect_to new_campaign_path, notice: notice
+    redirect_to new_campaign_path, notice: "#{notice}#{no_number_note(without_number.size)}"
   end
 
   private
 
   def set_contact
     @contact = current_project.contacts.find(params[:id])
+  end
+
+  # Campaign templates are addressed by phone number.
+  def no_number_note(count)
+    return "" if count.zero?
+
+    " #{count} #{count == 1 ? "contact has" : "contacts have"} no phone number and cannot receive a campaign."
   end
 
   def sync_directory
@@ -150,9 +158,20 @@ class ContactsController < ApplicationController
     @tags = current_project.tags.order(:name)
     @definitions = current_project.contact_attribute_definitions.order(:position, :id)
     @filters = parsed_filters
-    consents = current_project.consents.where(phone_number: @contacts.map(&:phone_number)).index_by(&:phone_number)
-    @contacts.each { |contact| contact.consent_record = consents[contact.phone_number] }
+    preload_consents(@contacts)
     @total_contacts = current_project.contacts.count
+  end
+
+  def preload_consents(contacts)
+    consents = current_project.consents
+      .for_identity(phones: contacts.map(&:phone_number), bsuids: contacts.map(&:bsuid))
+      .to_a
+    by_phone = consents.select(&:phone_number).index_by(&:phone_number)
+    by_bsuid = consents.select(&:bsuid).index_by(&:bsuid)
+    contacts.each do |contact|
+      matches = [ by_phone[contact.phone_number], by_bsuid[contact.bsuid] ].compact
+      contact.consent_record = matches.find { |consent| !consent.active? } || matches.first
+    end
   end
 
   def contact_params

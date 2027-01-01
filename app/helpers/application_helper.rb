@@ -97,19 +97,22 @@ module ApplicationHelper
   def workspace_contacts
     contacts = current_project.contacts.order(:name, :phone_number).to_a
     consents = current_project.consents.order(consented_at: :desc).to_a
-    inbound_numbers = current_project.inbound_messages.distinct.pluck(:from_number)
+    inbound_numbers = current_project.inbound_messages.where.not(from_number: nil).distinct.pluck(:from_number)
     recipient_numbers = CampaignRecipient.joins(:campaign).where(campaigns: { project_id: current_project.id }).distinct.pluck(:phone_number)
 
-    contact_numbers = contacts.map(&:phone_number)
-    remaining_consents = consents.reject { |consent| contact_numbers.include?(consent.phone_number) }
-    known = contact_numbers + remaining_consents.map(&:phone_number)
+    contact_numbers = contacts.filter_map(&:phone_number)
+    contact_bsuids = contacts.filter_map(&:bsuid)
+    remaining_consents = consents.reject do |consent|
+      contact_numbers.include?(consent.phone_number) || contact_bsuids.include?(consent.bsuid)
+    end
+    known = contact_numbers + remaining_consents.filter_map(&:phone_number)
     extras = (inbound_numbers + recipient_numbers).uniq - known
 
     {
       contacts: contacts,
       consents: remaining_consents,
       extras: extras.sort,
-      consents_by_phone: consents.index_by(&:phone_number)
+      consents_by_phone: consents.select(&:phone_number).index_by(&:phone_number)
     }
   end
 

@@ -6,6 +6,7 @@ Rails.application.routes.draw do
   get "terms", to: "pages#terms"
   get "inbox", to: "inbox#index", as: :inbox
   post "inbox/reply", to: "inbox#reply", as: :inbox_reply
+  post "inbox/demo_lead", to: "inbox#demo_lead", as: :inbox_demo_lead
   get "manage", to: "manage#show", as: :manage
   patch "manage/opt_settings", to: "manage#update_opt_settings", as: :manage_opt_settings
   post "manage/tags", to: "manage#create_tag", as: :manage_tags
