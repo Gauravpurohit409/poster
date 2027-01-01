@@ -21,7 +21,8 @@ Rails.application.routes.draw do
   post "manage/invites", to: "manage#invite", as: :manage_invites
   patch "manage/members/:id", to: "manage#update_member", as: :manage_member
   delete "manage/members/:id", to: "manage#remove_member"
-  post "projects", to: "projects#create", as: :projects
+  get "projects", to: "projects#index", as: :projects
+  post "projects", to: "projects#create"
   post "projects/:id/switch", to: "projects#switch", as: :switch_project
   delete "projects/:id", to: "projects#destroy", as: :project
   get "invites/:token", to: "invites#show", as: :invite

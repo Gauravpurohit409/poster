@@ -1,4 +1,12 @@
 class ProjectsController < ApplicationController
+  def index
+    @memberships = current_user.memberships.includes(project: :whatsapp_account).order(:id)
+    project_ids = @memberships.map(&:project_id)
+    @contact_counts = Contact.where(project_id: project_ids).group(:project_id).count
+    @campaign_counts = Campaign.where(project_id: project_ids).group(:project_id).count
+    @reply_counts = InboundMessage.joins(:whatsapp_account).where(whatsapp_accounts: { project_id: project_ids }).group("whatsapp_accounts.project_id").count
+  end
+
   def create
     project = Project.create!(name: project_name)
     current_user.memberships.create!(project: project, role: "owner")

@@ -4,6 +4,8 @@ class ApplicationController < ActionController::Base
   helper_method :current_project, :current_membership, :manager?, :owner?, :agent?
 
   def after_sign_in_path_for(resource)
+    return projects_path if resource.memberships.limit(2).count > 1
+
     membership = resource.memberships.order(:id).first
     membership&.agent? ? inbox_path : dashboard_path
   end
