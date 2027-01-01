@@ -42,6 +42,8 @@ Sign in to the seeded workspace:
 - Email: `demo@marquee.test`
 - Password: `password123`
 
+If that login belongs to more than one project, Poster opens a project picker after sign-in. Choose a card to open that project's dashboard, or add another project from the same page. A login with one project still goes straight to the dashboard.
+
 After you seed the database, Evening restock ping is a draft. Open it and launch it to watch demo delivery, including one failed number.
 
 PostgreSQL and Redis have to be running. On this machine:
