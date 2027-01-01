@@ -15,6 +15,36 @@
     <% if content_for?(:unframed) %>
       <%= render "shared/flash" %>
       <%= yield %>
+    <% elsif content_for?(:project_picker) %>
+      <header class="border-b border-[#e2e8e4] bg-white">
+        <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-8">
+          <div class="flex items-center gap-3">
+            <span class="grid h-9 w-9 place-items-center rounded-lg bg-[#128c4a] text-sm font-bold text-white"><%= app_name.to_s.first %></span>
+            <span>
+              <span class="block text-base font-semibold leading-none text-[#12352a]"><%= app_name %></span>
+              <span class="mt-1 block text-xs text-[#6a776f]">WhatsApp marketing</span>
+            </span>
+          </div>
+          <div class="flex items-center gap-3 text-sm">
+            <span class="hidden text-[#5c6b63] sm:inline"><%= current_user.name %></span>
+            <%= button_to "Sign out", destroy_user_session_path, method: :delete, class: "rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-[#3d4a44] ring-1 ring-[#d7e0db] hover:bg-[#f4f8f5]" %>
+          </div>
+        </div>
+      </header>
+      <%= render "shared/flash" %>
+      <main class="px-4 py-6 sm:px-8 lg:py-8">
+        <div class="mx-auto max-w-6xl">
+          <% if content_for?(:heading) %>
+            <div class="mb-6 max-w-2xl">
+              <h1 class="text-2xl font-semibold tracking-tight text-[#12352a] sm:text-3xl"><%= yield :heading %></h1>
+              <% if content_for?(:subheading) %>
+                <p class="mt-2 text-sm leading-relaxed text-[#5c6b63]"><%= yield :subheading %></p>
+              <% end %>
+            </div>
+          <% end %>
+          <%= yield %>
+        </div>
+      </main>
     <% else %>
       <div data-controller="nav" class="relative min-h-screen lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
         <aside data-nav-target="panel" class="hidden border-r border-[#e2e8e4] bg-white max-lg:absolute max-lg:inset-x-0 max-lg:top-14 max-lg:z-40 max-lg:shadow-xl lg:flex lg:min-h-screen lg:flex-col">

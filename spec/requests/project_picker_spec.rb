@@ -30,6 +30,9 @@ RSpec.describe "Project picker", type: :request do
     expect(response.body).to include(user.primary_project.name)
     expect(response.body).to include("Second desk")
     expect(response.body).to include("Create a new project")
+    expect(response.body).to include("Sign out")
+    expect(response.body).not_to include("Live Chat")
+    expect(response.body).not_to include("All projects")
   end
 
   it "shows project details and hides projects the user does not belong to" do
@@ -114,6 +117,8 @@ RSpec.describe "Project picker", type: :request do
     expect(response).to redirect_to(dashboard_path)
     follow_redirect!
     expect(response.body).to include("Second desk")
+    expect(response.body).to include("Live Chat")
+    expect(response.body).to include("All projects")
 
     get contacts_path
     expect(response.body).to include("Second contact")
