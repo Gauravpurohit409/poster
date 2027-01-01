@@ -23,6 +23,9 @@ RSpec.describe "Legal pages", type: :request do
     expect(response.body).to include("/webhooks/data_deletion")
     expect(response.body).to include("confirmation code")
     expect(response.body).to include("#{Retention.webhook_days} days")
+    expect(response.body).to include("business-scoped user id")
+    expect(response.body).to include("Ad and post details are kept for #{Retention.ad_referral_days} days")
+    expect(response.body).to include("does not opt anyone in to marketing")
 
     get terms_path
     expect(response).to have_http_status(:ok)
