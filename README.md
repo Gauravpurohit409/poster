@@ -61,7 +61,7 @@ redis-server --daemonize yes
 
 Demo mode can still store a token for rehearsal. It does not call Meta.
 
-The Profile page shows the business profile customers see on WhatsApp. Click the picture, display name, username, or any row to edit it. Demo mode keeps those edits in this workspace. Live mode writes them through Meta. Display name approval arrives on the `phone_number_name_update` webhook, and Poster then re-registers the number. Username status arrives on `business_username_updates`, including a Meta revocation.
+The Profile page shows the business profile customers see on WhatsApp. Editable items have a pencil or a Change photo control. Empty fields show a prompt such as Add address. The phone number is read-only. Click the picture, display name, username, or any row to edit it. Demo mode keeps those edits in this workspace. Live mode writes them through Meta. Display name approval arrives on the `phone_number_name_update` webhook, and Poster then re-registers the number. Username status arrives on `business_username_updates`, including a Meta revocation. Official Business Accounts cannot change the display name here; Meta support has to do that.
 
 The WhatsApp page shows whether the workspace is connected. A connected workspace lists the WhatsApp Business account id, phone number id, the number customers see, the business name, and whether the webhook subscription is in place, and it offers Disconnect instead of Connect. A workspace that is not connected offers Connect with Meta. If Meta refuses a step (the code exchange, the webhook subscription, or the phone number registration), the page stays on Connect and names the step and Meta's reason.
 
