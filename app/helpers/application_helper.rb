@@ -17,11 +17,11 @@ module ApplicationHelper
   end
 
   def btn_primary
-    "inline-flex items-center justify-center rounded-lg bg-[#128c4a] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0e733c] disabled:opacity-60"
+    "inline-flex cursor-pointer items-center justify-center rounded-lg bg-[#128c4a] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0e733c] disabled:opacity-60"
   end
 
   def btn_secondary
-    "inline-flex items-center justify-center rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-[#1b2420] ring-1 ring-[#d7e0db] transition hover:bg-[#f4f8f5]"
+    "inline-flex cursor-pointer items-center justify-center rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-[#1b2420] ring-1 ring-[#d7e0db] transition hover:bg-[#f4f8f5]"
   end
 
   def btn_danger
