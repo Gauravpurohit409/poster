@@ -110,6 +110,28 @@ RSpec.describe SendMessageJob do
     expect(recipient.error_code).to eq("blocked")
   end
 
+  it "sends again after the person replies START" do
+    user = create(:user)
+    user.whatsapp_account.update!(phone_number_id: "222")
+    recipient = running_campaign(user, category: "UTILITY")
+    Consent.revoke!(user: user, phone_number: recipient.phone_number, reason: "stop")
+    Inbox::ApplyInboundMessages.call(
+      "value" => {
+        "metadata" => { "phone_number_id" => "222" },
+        "messages" => [
+          { "id" => "wamid.start", "from" => recipient.phone_number, "timestamp" => "1762500001", "type" => "text", "text" => { "body" => "START" } }
+        ]
+      }
+    )
+    client = instance_double(Meta::Client)
+    allow(Meta::Client).to receive(:new).and_return(client)
+    expect(client).to receive(:send_template_message).and_return("messages" => [ { "id" => "wamid.start-send" } ])
+
+    described_class.perform_now(recipient.id)
+
+    expect(recipient.reload.status).to eq("sent")
+  end
+
   it "skips a marketing send after the person replies STOP" do
     user = create(:user)
     user.whatsapp_account.update!(phone_number_id: "222")

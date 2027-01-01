@@ -45,6 +45,16 @@ RSpec.describe Inbox::ApplyInboundMessages do
     end
   end
 
+  it "marks a STOP even when the number has no contact row yet" do
+    expect(user.contacts.find_by(phone_number: "919830001111")).to be_nil
+
+    described_class.call(payload(body: "STOP"))
+
+    expect(Consent.find_by(user: user, phone_number: "919830001111").revoked_at).to be_present
+    expect(user.contacts.find_by(phone_number: "919830001111")).to be_present
+    expect(Contacts::Sendable.excluded?(user: user, phone_number: "919830001111")).to be(true)
+  end
+
   it "does not treat a sentence containing stop as an opt-out" do
     described_class.call(payload(body: "please do not stop"))
 
@@ -56,6 +66,7 @@ RSpec.describe Inbox::ApplyInboundMessages do
     described_class.call(payload(body: "START", id: "wamid.2"))
 
     expect(Consent.find_by(user: user, phone_number: "919830001111").revoked_at).to be_nil
+    expect(Contacts::Sendable.excluded?(user: user, phone_number: "919830001111")).to be(false)
   end
 
   it "revokes when a quick reply says Stop" do

@@ -49,12 +49,36 @@ RSpec.describe Campaigns::Launcher do
     expect(campaign.reload).to be_draft
   end
 
-  it "launches a marketing campaign when every recipient has a consent row" do
+  it "launches a marketing campaign when every remaining recipient has an active opt-in" do
     campaign = approved_campaign(category: "MARKETING")
+    Consent.record!(user: campaign.user, phone_number: "919830001111", source: "campaign_upload", wording: "Checkout")
+
+    expect(described_class.call(campaign)).to be(true)
+    expect(campaign.reload.status).to eq("running")
+  end
+
+  it "refuses to launch when every recipient opted out" do
+    campaign = approved_campaign(category: "MARKETING")
+    Consent.record!(user: campaign.user, phone_number: "919830001111", source: "campaign_upload", wording: "Checkout")
+    Consent.revoke!(user: campaign.user, phone_number: "919830001111", reason: "stop")
+
+    expect(described_class.call(campaign)).to be(false)
+    expect(campaign.errors.full_messages.join).to match(/opted out or is blocked/)
+    expect(campaign.reload).to be_draft
+    expect(campaign.recipients.first.reload.status).to eq("pending")
+    expect(CampaignSenderJob).not_to have_been_enqueued
+  end
+
+  it "fails opted-out recipients and still launches the rest" do
+    campaign = approved_campaign(category: "UTILITY")
+    campaign.recipients.create!(phone_number: "919830002222")
     Consent.revoke!(user: campaign.user, phone_number: "919830001111", reason: "stop")
 
     expect(described_class.call(campaign)).to be(true)
     expect(campaign.reload.status).to eq("running")
+    expect(campaign.recipients.find_by(phone_number: "919830001111").status).to eq("failed")
+    expect(campaign.recipients.find_by(phone_number: "919830001111").error_code).to eq("opted_out")
+    expect(campaign.recipients.find_by(phone_number: "919830002222").status).to eq("pending")
   end
 
   it "splits recipients between version A and version B" do

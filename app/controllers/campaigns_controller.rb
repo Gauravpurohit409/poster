@@ -155,7 +155,13 @@ class CampaignsController < ApplicationController
         notice = @campaign.scheduled? ? "Campaign scheduled for #{view_context.stamp(@campaign.scheduled_at)}." : "Campaign is sending."
         redirect_to @campaign, notice: notice
       else
-        redirect_to @campaign, notice: "Campaign saved as a draft. Launch it when the audience looks right."
+        notice = "Campaign saved as a draft. Launch it when the audience looks right."
+        excluded = @campaign.opted_out_excluded.to_i
+        if excluded.positive?
+          noun = excluded == 1 ? "number was" : "numbers were"
+          notice = "#{notice} #{excluded} opted-out or blocked #{noun} excluded."
+        end
+        redirect_to @campaign, notice: notice
       end
     else
       @template = @campaign.template || selected_template || @approved_templates.first

@@ -11,7 +11,8 @@ module Campaigns
       "132001" => "The template does not exist or is not approved in this language.",
       "133010" => "The sending phone number is not registered with WhatsApp.",
       "190" => "The WhatsApp access token expired. Reconnect the account and try again.",
-      "opted_out" => "This person opted out of marketing messages.",
+      "opted_out" => "This person opted out and cannot receive messages.",
+      "blocked" => "This person is blocked and cannot receive messages.",
       "media_missing" => "The campaign had no media file for the template header.",
       "media_host_missing" => "Poster could not build a public link for the uploaded media."
     }.freeze

@@ -92,9 +92,19 @@ module Campaigns
       return if audience.recipients.any? && audience.errors.empty?
 
       if audience.recipients.empty? && audience.errors.empty?
-        @campaign.errors.add(:base, "Add at least one phone number")
+        if audience.opted_out_excluded.to_i.positive?
+          @campaign.errors.add(:base, "Every number on this list opted out or is blocked. They cannot receive messages.")
+        else
+          @campaign.errors.add(:base, "Add at least one phone number")
+        end
       end
-      @campaign.errors.add(:base, "Add at least one phone number") if launch && audience.recipients.empty?
+      if launch && audience.recipients.empty?
+        if audience.opted_out_excluded.to_i.positive?
+          @campaign.errors.add(:base, "Every number on this list opted out or is blocked. They cannot receive messages.")
+        else
+          @campaign.errors.add(:base, "Add at least one phone number")
+        end
+      end
     end
 
     def validate_consent(audience, launch:)

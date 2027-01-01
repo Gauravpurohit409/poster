@@ -125,8 +125,9 @@
           </div>
 
           <% if @broadcast_excluded.to_i.positive? %>
-            <p class="mt-2 text-sm text-[#8a5a10]"><%= @broadcast_excluded %> opted-out or blocked contacts were excluded from this audience.</p>
+            <p class="mt-2 text-sm text-[#8a5a10]"><%= @broadcast_excluded %> opted-out or blocked <%= @broadcast_excluded.to_i == 1 ? "contact was" : "contacts were" %> excluded from this audience.</p>
           <% end %>
+          <p class="mt-2 text-sm leading-relaxed text-[#6a776f]">Numbers that replied STOP, or that are blocked, are left out of the campaign and cannot be sent.</p>
 
           <div class="mt-4 flex flex-wrap gap-2" role="tablist" aria-label="Audience sources">
             <% [ [ "contacts", "Contacts" ], [ "paste", "Paste numbers" ], [ "csv", "CSV upload" ] ].each do |value, label| %>

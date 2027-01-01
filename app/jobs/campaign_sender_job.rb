@@ -29,6 +29,16 @@ class CampaignSenderJob < ApplicationJob
       gap = account&.demo_mode? ? 0.15 : 0.02
 
       campaign.recipients.where(status: "pending").find_each do |recipient|
+        if Contacts::Sendable.excluded?(user: campaign.user, phone_number: recipient.phone_number)
+          contact = Contact.find_by(user: campaign.user, phone_number: recipient.phone_number)
+          if contact&.blocked?
+            recipient.mark_failed!(code: "blocked", message: "This person is blocked and cannot receive messages")
+          else
+            recipient.mark_failed!(code: "opted_out", message: "This person opted out and cannot receive messages")
+          end
+          next
+        end
+
         recipient.mark_queued!
         recipient_ids << recipient.id
       end
