@@ -34,8 +34,10 @@ module Campaigns
       return if source.blank? || source == "fixed" || @contact.nil?
 
       case source
-      when "name" then @contact.name
-      when "phone_number" then @contact.phone_number
+      when "name" then @contact.composed_name.presence || @contact.name
+      when "first_name" then @contact.first_name
+      when "last_name" then @contact.last_name
+      when "number", "phone_number" then @contact.phone_number
       when /\Aattribute:(.+)\z/
         @contact.attribute_value(Regexp.last_match(1))
       end.to_s.strip.presence

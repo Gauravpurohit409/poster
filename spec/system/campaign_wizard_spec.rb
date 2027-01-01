@@ -12,6 +12,7 @@ RSpec.describe "Campaign wizard", type: :system do
 
     expect(page).to have_field("Search templates")
     expect(page).to have_css("[data-testid='template-preview']")
+    expect(page).to have_text("{$first_name}")
     fill_in "Search templates", with: "festive"
     expect(page).to have_link("festive_offer")
     expect(page).to have_no_link("order_ready")

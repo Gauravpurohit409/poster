@@ -295,7 +295,12 @@ module Campaigns
       return {} if template.nil?
 
       raw = @params[:parameter_mappings]
-      return @campaign.parameter_mappings.to_h if raw.blank?
+      if raw.blank?
+        saved = @campaign.parameter_mappings.to_h
+        return saved if saved.present?
+
+        return default_parameter_mappings(template)
+      end
       return {} unless raw.respond_to?(:each)
 
       allowed = template.required_parameter_keys
@@ -309,8 +314,14 @@ module Campaigns
       end
     end
 
+    def default_parameter_mappings(template)
+      template.required_parameter_keys.index_with do |key|
+        { "source" => UserAttribute.default_source_for(key), "fallback" => template.example_values[key].to_s }
+      end
+    end
+
     def allowed_mapping_source?(source)
-      return true if %w[fixed name phone_number].include?(source)
+      return true if %w[fixed name first_name last_name number phone_number].include?(source)
       return false unless source.start_with?("attribute:")
 
       key = source.delete_prefix("attribute:")

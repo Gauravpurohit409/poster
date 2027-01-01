@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_30_150000) do
+ActiveRecord::Schema[8.0].define(version: 2027_01_01_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -165,6 +165,8 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_30_150000) do
     t.datetime "blocked_at"
     t.datetime "last_seen_at"
     t.bigint "project_id", null: false
+    t.string "first_name"
+    t.string "last_name"
     t.index ["project_id", "phone_number"], name: "index_contacts_on_project_id_and_phone_number", unique: true
     t.index ["project_id"], name: "index_contacts_on_project_id"
     t.index ["user_id", "blocked_at"], name: "index_contacts_on_user_id_and_blocked_at"

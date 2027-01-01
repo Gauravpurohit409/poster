@@ -159,7 +159,7 @@ RSpec.describe "Plan verification", type: :request do
       contact_selection: "all_opted_in",
       campaign: { name: "Mapped", template_id: template.id },
       parameter_mappings: {
-        "body_1" => { source: "name", fallback: "Friend" },
+        "body_1" => { source: "first_name", fallback: "Friend" },
         "body_2" => { source: "attribute:city", fallback: "your city" }
       }
     }

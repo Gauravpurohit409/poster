@@ -81,6 +81,15 @@
 
   <section id="attributes" class="rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6">
     <h2 class="text-lg font-semibold">User attributes</h2>
+    <p class="mt-1 text-sm text-[#6a776f]">first_name, last_name, and number are always available. Custom attributes you add here show on Contacts and in campaign mapping as {$key}.</p>
+    <ul class="mt-4 divide-y divide-[#eef2f0]">
+      <% UserAttribute::BUILTIN.each do |attribute| %>
+        <li class="flex flex-wrap items-center justify-between gap-3 py-3">
+          <span class="text-sm font-medium"><%= UserAttribute.token(attribute[:key]) %></span>
+          <span class="text-xs text-[#6a776f]"><%= attribute[:label] %> · built-in</span>
+        </li>
+      <% end %>
+    </ul>
     <%= form_with url: manage_attributes_path, class: "mt-4 flex flex-wrap gap-2" do %>
       <input type="text" name="key" required maxlength="40" placeholder="city" class="rounded-lg border border-[#d7e0db] px-3 py-2 text-sm">
       <input type="text" name="label" maxlength="80" placeholder="City" class="rounded-lg border border-[#d7e0db] px-3 py-2 text-sm">

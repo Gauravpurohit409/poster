@@ -1,18 +1,20 @@
 <% content_for :title, "Edit contact — #{app_name}" %>
 <% content_for :heading, @contact.display_name %>
-<% content_for :subheading, agent? ? "Update this person's attribute values. Name and phone stay visible." : "Edit this contact on #{current_project.name}." %>
+<% content_for :subheading, agent? ? "Update this person's attribute values. First name, last name, and number stay visible." : "Edit this contact on #{current_project.name}." %>
 
 <%= render "shared/errors", record: @contact %>
 
 <%= form_with model: @contact, class: "max-w-xl space-y-5" do |form| %>
   <div class="rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6">
-    <div>
-      <%= form.label :name, "Name", class: label_class %>
-      <% if agent? %>
-        <p class="mt-1 text-sm"><%= @contact.name.presence || "—" %></p>
-      <% else %>
-        <%= form.text_field :name, maxlength: 80, class: field_class %>
-      <% end %>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <%= form.label :first_name, "First name", class: label_class %>
+        <%= form.text_field :first_name, maxlength: 40, class: field_class, autocomplete: "given-name" %>
+      </div>
+      <div>
+        <%= form.label :last_name, "Last name", class: label_class %>
+        <%= form.text_field :last_name, maxlength: 40, class: field_class, autocomplete: "family-name" %>
+      </div>
     </div>
     <div class="mt-4">
       <%= form.label :phone_number, "Mobile with country code", class: label_class %>

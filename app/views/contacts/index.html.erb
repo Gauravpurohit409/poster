@@ -1,6 +1,6 @@
 <% content_for :title, "Contacts — #{app_name}" %>
 <% content_for :heading, "Contacts" %>
-<% content_for :subheading, agent? ? "Find a person and update their attribute values. Name and phone stay visible." : "Select an audience, tag and list people, and keep opted-out or blocked contacts out of every send." %>
+<% content_for :subheading, agent? ? "Find a person and update their attribute values. First name, last name, and number stay visible." : "Select an audience, tag and list people, and keep opted-out or blocked contacts out of every send." %>
 <% content_for :actions do %>
   <% if manager? %>
     <%= link_to "Import CSV", import_contacts_path, class: btn_secondary %>
@@ -69,7 +69,7 @@
             <input type="hidden" name="list_id" value="<%= params[:list_id] %>">
           <% end %>
           <input type="hidden" name="filters" value="<%= params[:filters] %>" data-contact-filter-keep>
-          <input type="search" name="q" value="<%= params[:q] %>" placeholder="Search name, phone, or source" class="w-full rounded-lg border border-[#d7e0db] bg-white px-4 py-2 text-sm">
+          <input type="search" name="q" value="<%= params[:q] %>" placeholder="Search first name, last name, phone, or source" class="w-full rounded-lg border border-[#d7e0db] bg-white px-4 py-2 text-sm">
           <button type="submit" class="<%= btn_secondary %>">Search</button>
         <% end %>
         <button type="button" class="<%= btn_secondary %>" data-controller="dialog" data-action="dialog#open" data-dialog-id-param="contact-filter-dialog">Filters<%= " · #{@filters.size}" if @filters.any? %></button>

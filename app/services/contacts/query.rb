@@ -42,7 +42,7 @@ module Contacts
       return scope if query.blank?
 
       like = "%#{ActiveRecord::Base.sanitize_sql_like(query)}%"
-      scope.where("contacts.name ILIKE :q OR contacts.phone_number ILIKE :q OR contacts.source ILIKE :q", q: like)
+      scope.where("contacts.name ILIKE :q OR contacts.first_name ILIKE :q OR contacts.last_name ILIKE :q OR contacts.phone_number ILIKE :q OR contacts.source ILIKE :q", q: like)
     end
 
     def apply_list(scope)

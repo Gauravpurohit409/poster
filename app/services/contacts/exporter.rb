@@ -12,10 +12,12 @@ module Contacts
 
     def call
       CSV.generate do |csv|
-        csv << %w[name phone source status last_seen tags lists attributes blocked]
+        csv << %w[first_name last_name name phone source status last_seen tags lists attributes blocked]
         @contacts.each do |contact|
           csv << [
-            contact.name,
+            contact.first_name,
+            contact.last_name,
+            contact.display_name == contact.phone_number ? contact.name : contact.composed_name,
             contact.phone_number,
             contact.source_label,
             contact.status_label,

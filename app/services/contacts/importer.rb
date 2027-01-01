@@ -22,7 +22,7 @@ module Contacts
       return Result.new(created: 0, updated: 0, errors: [ "Choose a CSV file" ]) unless @file.respond_to?(:read)
 
       table = CSV.parse(@file.read.to_s.sub("\uFEFF", ""), headers: true, skip_blanks: true)
-      phone_header = table.headers.compact.find { |header| header.to_s.strip.casecmp("phone").zero? || header.to_s.strip.casecmp("phone_number").zero? }
+      phone_header = table.headers.compact.find { |header| %w[phone phone_number number].include?(header.to_s.strip.downcase) }
       if phone_header.nil?
         return Result.new(created: 0, updated: 0, errors: [ "The CSV needs a phone column" ])
       end
@@ -36,7 +36,7 @@ module Contacts
 
         contact = @project.contacts.find_or_initialize_by(phone_number: phone)
         new_record = contact.new_record?
-        contact.name = row["name"].to_s.strip.presence || contact.name
+        apply_import_names(contact, row)
         source = normalize_source(row["source"])
         contact.source = source if source.present? || new_record
         contact.source = "manual_entry" if contact.source.blank?
@@ -77,10 +77,29 @@ module Contacts
       @project.contact_lists.where("LOWER(name) = ?", cleaned.downcase).first || @project.contact_lists.create!(name: cleaned)
     end
 
+    def apply_import_names(contact, row)
+      first = header_value(row, "first_name", "firstname")
+      last = header_value(row, "last_name", "lastname")
+      full = header_value(row, "name")
+      if first.present? || last.present?
+        contact.first_name = first if first.present?
+        contact.last_name = last if last.present?
+      elsif full.present?
+        contact.name = full
+      end
+    end
+
+    def header_value(row, *names)
+      header = row.headers.compact.find { |item| names.include?(item.to_s.strip.downcase) }
+      return if header.nil?
+
+      row[header].to_s.strip.presence
+    end
+
     def apply_import_attributes(contact, row)
-      reserved = %w[phone phone_number name tags source list]
+      reserved = %w[phone phone_number number name first_name last_name firstname lastname tags source list]
       row.headers.each do |header|
-        next if header.blank? || reserved.include?(header.to_s.strip.downcase)
+        next if header.blank? || reserved.include?(header.to_s.strip.downcase) || UserAttribute.reserved?(header)
 
         value = row[header].to_s.strip
         next if value.blank?
