@@ -36,7 +36,8 @@ Ads, requested through a second configuration (`META_ADS_CONFIG_ID`), only when 
 - A business sees only its own ad account, ads, spend and campaign settings.
 - The client accepts Meta's Self-Serve Ad Terms, Commercial Terms and Advertising Standards before connecting.
 - Each ad's page shows its campaign settings in Meta's terms, the Meta ids, the amount spent, and that Poster's fee is none.
-- Disconnecting ads, disconnecting WhatsApp, changing the number and deleting the project pause running ads first. If pausing fails, Poster says so and links to Ads Manager.
+- Only a project's owners and managers can connect or spend.
+- Disconnecting ads, disconnecting WhatsApp, changing the number, deleting the project, and removing or demoting the member who connected ads pause running ads first. If pausing fails, Poster says so and links to Ads Manager.
 
 ## App Dashboard settings
 

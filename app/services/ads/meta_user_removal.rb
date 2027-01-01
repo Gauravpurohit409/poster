@@ -14,12 +14,10 @@ module Ads
     # Keeps the chosen account and past results, but drops the token.
     def deauthorize(meta_user_id)
       connections_for(meta_user_id).each do |connection|
+        next connection.drop_pending_signup! if only_pending?(connection, meta_user_id)
+
         pause(connection)
-        if connection.ad_account_id.blank?
-          connection.destroy!
-        else
-          connection.update!(status: "reconnect_required", access_token: nil, token_expires_at: nil, pending_access_token: nil, pending: {})
-        end
+        connection.forget_token!
       end
     end
 
@@ -27,6 +25,8 @@ module Ads
     # into their ads stays, since it is their own business data.
     def delete(meta_user_id)
       connections_for(meta_user_id).each do |connection|
+        next connection.drop_pending_signup! if only_pending?(connection, meta_user_id)
+
         project = connection.project
         pause(connection)
         project.ads.where(demo: false).find_each do |ad|
@@ -39,6 +39,11 @@ module Ads
         end
         connection.destroy!
       end
+    end
+
+    # Their unfinished signup on a connection someone else made.
+    def only_pending?(connection, meta_user_id)
+      connection.meta_user_id.present? && connection.meta_user_id != meta_user_id.to_s
     end
 
     def connections_for(meta_user_id)

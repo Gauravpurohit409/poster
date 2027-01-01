@@ -60,8 +60,8 @@ module Ads
       raise Failure, "Meta did not share a Facebook Page. Connect again and select one." if pages.empty?
 
       record = replace_demo_connection
+      # connected_by changes only once this token replaces the saved one.
       record.update!(
-        connected_by: user,
         terms_accepted_at: Time.current,
         terms_accepted_by: user,
         pending_access_token: token,
@@ -69,6 +69,7 @@ module Ads
           "ad_accounts" => ad_accounts,
           "pages" => pages,
           "meta_user_id" => details[:meta_user_id],
+          "connected_by_id" => user.id,
           "client_business_id" => client.client_business_id,
           "token_expires_at" => details[:expires_at]&.iso8601
         }
@@ -94,6 +95,7 @@ module Ads
       record.update!(
         status: "connected",
         access_token: record.pending_access_token,
+        connected_by_id: pending["connected_by_id"],
         token_expires_at: pending["token_expires_at"],
         meta_user_id: pending["meta_user_id"],
         client_business_id: pending["client_business_id"],

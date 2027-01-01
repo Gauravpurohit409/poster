@@ -102,7 +102,7 @@ class ManageController < ApplicationController
     end
 
     membership.update!(role: role)
-    redirect_to manage_path(anchor: "team"), notice: "Role updated."
+    redirect_to manage_path(anchor: "team"), notice: "Role updated.#{released_ads_note(membership)}"
   end
 
   def remove_member
@@ -121,10 +121,19 @@ class ManageController < ApplicationController
     if successor_id && current_project.workspace_owned_by?(removed_user_id)
       current_project.reassign_workspace_owner!(successor_id)
     end
-    redirect_to manage_path(anchor: "team"), notice: "Member removed."
+    redirect_to manage_path(anchor: "team"), notice: "Member removed.#{released_ads_note(membership)}"
   end
 
   private
+
+  def released_ads_note(membership)
+    result = membership.released_ads
+    return "" unless result
+
+    warn_about_unpaused_ads(result)
+    paused = result.paused.any? ? " #{helpers.pluralize(result.paused.size, "running ad")} paused." : ""
+    " They had connected this project's ads, so ads need to be reconnected.#{paused}"
+  end
 
   def load_manage
     @opt_setting = OptSetting.ensure_for!(current_project)

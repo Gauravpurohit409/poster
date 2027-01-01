@@ -1,5 +1,6 @@
 class AdsConnection < ApplicationRecord
   STATUSES = %w[pending_assets connected reconnect_required].freeze
+  CONNECTOR_GONE = "Reconnect ads: the person who connected them no longer manages this project.".freeze
   EXPIRY_WARNING = 7.days
   DELIVERABLE_ACCOUNT_STATUSES = [ 1, 9 ].freeze
   ACCOUNT_STATUS_LABELS = {
@@ -41,6 +42,24 @@ class AdsConnection < ApplicationRecord
     connected? && !needs_reconnect? && (demo? || access_token.present?)
   end
 
+  # The member whose Facebook login this is no longer manages the project.
+  def connector_gone?
+    connected_by_id.nil? || !project.memberships.where(user_id: connected_by_id, role: Membership::MANAGING_ROLES).exists?
+  end
+
+  # Removes every saved token. The chosen account stays, so past ads keep their context.
+  def forget_token!
+    return destroy! if ad_account_id.blank?
+
+    update!(status: "reconnect_required", access_token: nil, token_expires_at: nil, pending_access_token: nil, pending: {})
+  end
+
+  def drop_pending_signup!
+    return destroy! if ad_account_id.blank?
+
+    update!(pending_access_token: nil, pending: {})
+  end
+
   def reconnect_required!
     update!(status: "reconnect_required") if status == "connected"
   end
@@ -60,7 +79,11 @@ class AdsConnection < ApplicationRecord
   # What stops this ad account from running an ad, in the words the client needs.
   def readiness_issues
     issues = []
-    issues << "Reconnect ads: Meta no longer accepts the saved access." if needs_reconnect?
+    if connector_gone?
+      issues << CONNECTOR_GONE
+    elsif needs_reconnect?
+      issues << "Reconnect ads: Meta no longer accepts the saved access."
+    end
     unless DELIVERABLE_ACCOUNT_STATUSES.include?(account_status)
       issues << "Meta reports this ad account as #{account_status_label}. Fix it in Ads Manager, then check again."
     end

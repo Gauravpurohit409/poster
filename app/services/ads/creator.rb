@@ -48,7 +48,8 @@ module Ads
       connection = @ad.project.ads_connection
       return fail_with("Ads were disconnected or switched to another account. Reconnect that account, then resume.") unless @ad.manageable_with?(connection)
 
-      reason = Access.workspace_block_reason(@ad.project) unless @ad.demo?
+      reason = AdsConnection::CONNECTOR_GONE if connection.connector_gone?
+      reason ||= Access.workspace_block_reason(@ad.project) unless @ad.demo?
       return fail_with(reason) if reason
 
       build(Ads.client_for(connection), attempt)

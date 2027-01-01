@@ -11,7 +11,7 @@ module AdsSetup
     return Ads::Connector.new(project: project, user: project.owner).connect_demo if demo
 
     project.create_ads_connection!({
-      demo: false, status: "connected", access_token: "ads-token", meta_user_id: "900",
+      demo: false, status: "connected", connected_by: project.owner, access_token: "ads-token", meta_user_id: "900",
       ad_account_id: "555", ad_account_name: "Northwind ads", page_id: "777", page_name: "Northwind Grocery",
       currency: "INR", timezone_name: "Asia/Kolkata", account_status: 1, payment_method: true,
       min_daily_budget: 9000, checked_at: Time.current, terms_accepted_at: Time.current
@@ -25,6 +25,7 @@ module AdsSetup
       radius_km: 25, daily_budget_input: "500", end_date: Date.current + 7,
       demo: connection.demo?, currency: connection.currency, timezone_name: connection.timezone_name,
       ad_account_id: connection.ad_account_id, page_id: connection.page_id,
+      instagram_user_id: connection.instagram_user_id,
       phone_number_id: connection.project.whatsapp_account.phone_number_id
     }.merge(attributes)
   end

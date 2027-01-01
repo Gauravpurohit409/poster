@@ -6,6 +6,8 @@ class User < ApplicationRecord
          :recoverable, :rememberable, :validatable,
          :confirmable, :lockable
 
+  # Runs first: it needs to know which ads connections this user made.
+  before_destroy :release_ads_connections
   before_destroy :reassign_sender_and_invites
   before_destroy :disconnect_owned_projects
   before_destroy :release_or_remove_projects
@@ -76,6 +78,10 @@ class User < ApplicationRecord
     rescue StandardError => error
       Rails.logger.warn("Meta disconnect skipped during account deletion: #{error.class}")
     end
+  end
+
+  def release_ads_connections
+    Ads::ConnectorRemoval.call(user_id: id)
   end
 
   def reassign_sender_and_invites

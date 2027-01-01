@@ -134,7 +134,7 @@ RSpec.describe "Ads connection", type: :request do
     end
 
     it "never connects a real ad account for the public demo login" do
-      user.update!(email: User::PUBLIC_DEMO_EMAIL)
+      user.update_columns(email: User::PUBLIC_DEMO_EMAIL)
 
       get ads_connection_path
       expect(response.body).not_to include("Connect with Meta")

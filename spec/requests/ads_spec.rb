@@ -2,6 +2,7 @@ require "rails_helper"
 
 RSpec.describe "Ads", type: :request do
   include Devise::Test::IntegrationHelpers
+  include ActiveSupport::Testing::TimeHelpers
 
   let(:user) { create(:user) }
   let(:project) { user.primary_project }
@@ -60,6 +61,21 @@ RSpec.describe "Ads", type: :request do
       expect(api.calls).to be_empty
     end
 
+    it "still shows an ad after its demo connection is gone, and hides Ads once the workspace goes live" do
+      perform_enqueued_jobs(only: CreateAdJob) { post ads_path, params: form_params }
+      ad = project.ads.sole
+      get ad_path(ad)
+      delete ads_connection_path
+
+      get ad_path(ad)
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("Reconnect this ad")
+
+      go_live(project)
+      get ads_path
+      expect(response).to redirect_to(dashboard_path)
+    end
+
     it "rejects scam wording in review" do
       perform_enqueued_jobs(only: CreateAdJob) { post ads_path, params: form_params(headline: "You have won a hamper") }
       ad = project.ads.sole
@@ -99,14 +115,11 @@ RSpec.describe "Ads", type: :request do
       connect_ads(other, demo: true)
       theirs = create_ad(other, state: "published")
 
-      get ad_path(theirs)
-      expect(response).to have_http_status(:not_found)
+      get ads_path
+      expect(response.body).not_to include(ad_path(theirs))
       post pause_ad_path(theirs)
       expect(response).to have_http_status(:not_found)
       expect(theirs.reload.state).to eq("published")
-
-      get ads_path
-      expect(response.body).not_to include(ad_path(theirs))
     end
   end
 

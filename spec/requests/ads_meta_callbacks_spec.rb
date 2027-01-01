@@ -41,7 +41,7 @@ RSpec.describe "Meta's deauthorize and data deletion callbacks for ads", type: :
 
     post webhooks_deauthorize_path, params: { signed_request: signed_request("900") }
 
-    expect(ad.reload).to have_attributes(state: "published", pause_error: "Application was removed")
+    expect(ad.reload).to have_attributes(state: "published", pause_error: start_with("Application was removed"))
     expect(project.ads_connection.reload.access_token).to be_nil
   end
 
@@ -73,7 +73,15 @@ RSpec.describe "Meta's deauthorize and data deletion callbacks for ads", type: :
     )
 
     get response.parsed_body["url"]
-    expect(response.body).to include("deleted the saved Meta access token")
+    expect(response.body).to include("deleted that ads connection")
+  end
+
+  it "keeps another member's connection when only a pending signup is theirs" do
+    project.ads_connection.update!(pending_access_token: "half", pending: { "meta_user_id" => "901" })
+
+    post webhooks_data_deletion_path, params: { signed_request: signed_request("901") }
+
+    expect(project.ads_connection.reload).to have_attributes(access_token: "ads-token", pending: {})
   end
 
   it "also removes a signup that had not finished" do

@@ -17,6 +17,14 @@ RSpec.describe "Pausing ads before Poster loses control of them", type: :request
     allow_any_instance_of(Meta::EmbeddedSignup).to receive(:unsubscribe).and_return(nil)
   end
 
+  around do |example|
+    previous = ENV["META_EMBEDDED_SIGNUP_CONFIG_ID"]
+    ENV["META_EMBEDDED_SIGNUP_CONFIG_ID"] = "111222"
+    example.run
+  ensure
+    previous.nil? ? ENV.delete("META_EMBEDDED_SIGNUP_CONFIG_ID") : ENV["META_EMBEDDED_SIGNUP_CONFIG_ID"] = previous
+  end
+
   def pauses
     api.requests(:post, ad.meta_campaign_id).select { |call| call.body["status"] == "PAUSED" }
   end
@@ -66,8 +74,8 @@ RSpec.describe "Pausing ads before Poster loses control of them", type: :request
       { "event" => "PARTNER_APP_UNINSTALLED" },
       { "event" => "DISABLED_UPDATE", "ban_info" => { "waba_ban_state" => "DISABLE" } }
     ].each do |value|
-      project.whatsapp_account.update!(demo_mode: false, waba_id: "111", phone_number_id: "222", access_token: "t")
-      ad.update!(state: "published", effective_status: "ACTIVE")
+      project.whatsapp_account.reload.update!(demo_mode: false, waba_id: "111", phone_number_id: "222", access_token: "t")
+      ad.reload.update!(state: "published", effective_status: "ACTIVE")
 
       Accounts::ApplyAccountUpdate.call("waba_id" => "111", "value" => value)
 

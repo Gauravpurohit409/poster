@@ -36,7 +36,8 @@ class AdSyncSweepJob < ApplicationJob
     # Marked first, so a second sweep chain does not read the same ads again.
     Ad.where(id: ads.map(&:id)).update_all(synced_at: Time.current)
     Ads::StatusSync.new(ads.first.project).call(ads)
-  rescue Ads::StatusSync::Failure => error
-    Rails.logger.warn("Ad sync skipped for project #{ads.first.project_id}: #{error.message}")
+  rescue StandardError => error
+    # One project's problem must not stop the others being read.
+    Rails.logger.warn("Ad sync skipped for project #{ads.first.project_id}: #{error.class}: #{error.message}")
   end
 end

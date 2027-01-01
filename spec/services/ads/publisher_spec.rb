@@ -86,7 +86,7 @@ RSpec.describe Ads::Publisher do
     expect { described_class.new(ad).publish }.to raise_error(described_class::Failure, /live WhatsApp number/)
 
     project.whatsapp_account.update!(restricted: false)
-    create(:user, email: User::PUBLIC_DEMO_EMAIL).memberships.create!(project: project, role: "admin")
+    create(:user, email: User::PUBLIC_DEMO_EMAIL).memberships.create!(project: project, role: "manager")
     expect { described_class.new(ad).publish }.to raise_error(described_class::Failure, /public demo login/)
     expect(api.writes).to be_empty
   end
@@ -104,7 +104,7 @@ RSpec.describe Ads::Publisher do
     api.fail_on(:post, ad.meta_campaign_id, message: "Session has expired", code: 190)
 
     expect(described_class.new(ad).pause).to be(false)
-    expect(ad.reload).to have_attributes(state: "published", pause_error: "Session has expired")
+    expect(ad.reload).to have_attributes(state: "published", pause_error: start_with("Session has expired"))
     expect(project.ads_connection.reload.status).to eq("reconnect_required")
   end
 

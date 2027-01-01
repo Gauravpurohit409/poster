@@ -32,7 +32,7 @@
     <div class="rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <h2 class="font-medium">Connected<%= " (demo)" if connection.demo? %></h2>
-        <% if connection.needs_reconnect? %>
+        <% if connection.needs_reconnect? || connection.connector_gone? %>
           <span class="rounded-full bg-[#fde8e4] px-2.5 py-1 text-xs font-medium text-[#9f2d2d]">Reconnect needed</span>
         <% elsif connection.readiness_issues.any? %>
           <span class="rounded-full bg-[#fff4d8] px-2.5 py-1 text-xs font-medium text-[#8a5a10]">Needs attention</span>
@@ -82,7 +82,7 @@
     </div>
   <% end %>
 
-  <% connect_demo = @demo_workspace && (connection.nil? || connection.demo? && connection.needs_reconnect?) %>
+  <% connect_demo = @demo_workspace && (connection.nil? || connection.demo? && (connection.needs_reconnect? || connection.connector_gone?)) %>
   <% connect_live = @live_block_reason.nil? && (connection.nil? || !connection.choosing_assets?) %>
 
   <% if connect_demo %>

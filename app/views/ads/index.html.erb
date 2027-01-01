@@ -9,7 +9,11 @@
 <% end %>
 
 <% if @connection&.connected? %>
-  <% if @connection.needs_reconnect? %>
+  <% if @connection.connector_gone? %>
+    <div class="mb-5 rounded-lg bg-[#fff4d8] px-4 py-3 text-sm text-[#6b4608]">
+      <%= AdsConnection::CONNECTOR_GONE %> <%= link_to "Reconnect", ads_connection_path, class: "font-semibold underline" %>
+    </div>
+  <% elsif @connection.needs_reconnect? %>
     <div class="mb-5 rounded-lg bg-[#fff5f2] px-4 py-3 text-sm text-[#7a2a22] ring-1 ring-[#f0c9c2]">
       Meta no longer accepts the saved access, so ads cannot be paused or updated from here.
       <%= link_to "Reconnect", ads_connection_path, class: "font-semibold underline" %>. To stop an ad right now, use

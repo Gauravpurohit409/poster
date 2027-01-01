@@ -19,7 +19,9 @@ module Users
         return
       end
 
+      ads = Ads::ConnectorRemoval.call(user_id: resource.id)
       super
+      warn_about_unpaused_ads(ads) if ads
     end
   end
 end

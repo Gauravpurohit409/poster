@@ -31,15 +31,18 @@ module Ads
     # Why an ad cannot be created or published with this connection; nil when it can.
     def run_block_reason(project, connection)
       return "Connect ads first." unless connection&.connected?
+      return AdsConnection::CONNECTOR_GONE if connection.connector_gone?
       return "Reconnect ads: Meta no longer accepts the saved access." if connection.needs_reconnect?
       return live_block_reason(project) unless connection.demo?
 
       "This workspace is live now. Connect a real ad account to run ads." unless demo_mode?(project)
     end
 
+    # Demo leftovers do not count, so a workspace that goes live sees nothing
+    # until real ads are set up.
     def visible?(project)
       demo_mode?(project) || Meta::AppConfig.ads_ready? ||
-        AdsConnection.exists?(project_id: project.id) || Ad.exists?(project_id: project.id)
+        AdsConnection.exists?(project_id: project.id, demo: false) || Ad.exists?(project_id: project.id, demo: false)
     end
   end
 end

@@ -154,7 +154,7 @@
           <iframe src="<%= src %>" title="<%= label %> preview" class="h-[520px] w-full border-0" sandbox="allow-scripts allow-same-origin allow-popups" referrerpolicy="no-referrer"></iframe>
         </figure>
       <% end %>
-    <% elsif @ad.demo? && @ad.previewed_at %>
+    <% elsif @ad.demo? && @ad.previewed_at && @manageable %>
       <%= render "demo_preview", ad: @ad, connection: connection %>
     <% else %>
       <div class="rounded-xl bg-white p-5 text-sm text-[#5c6b63] ring-1 ring-[#e2e8e4]">

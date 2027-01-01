@@ -25,7 +25,9 @@ Owners and admins find **Ads** in the sidebar. An ad is a Facebook and Instagram
 3. The ad page shows the preview. **Publish** states the daily budget and end date before anything can spend.
 4. The same page shows review status and rejections, results (conversations, spend, cost per conversation, impressions, reach, clicks) and the campaign settings. **Pause ad** stops it.
 
-Running ads are paused before ads or WhatsApp are disconnected, when the number changes, and before a project is deleted. If Meta cannot be told to pause, Poster says so and links to Ads Manager.
+Each project has its own ads connection and ads. Like campaigns, they are for owners and managers; agents cannot see them or spend.
+
+Running ads are paused before ads or WhatsApp are disconnected, when the number changes, before a project is deleted, and when the member who connected ads is removed, becomes an agent or deletes their login (another owner or manager then reconnects). If Meta cannot be told to pause, Poster says so and links to Ads Manager.
 
 In a demo workspace the ad account, review and results are made up and nothing is sent to Meta. A review rejects text with “legal action”, “scam”, “you have won” or “guaranteed returns”.
 
