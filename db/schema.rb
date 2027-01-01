@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2027_01_01_130000) do
+ActiveRecord::Schema[8.0].define(version: 2027_01_01_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -55,6 +55,104 @@ ActiveRecord::Schema[8.0].define(version: 2027_01_01_130000) do
     t.index ["contact_id"], name: "index_ad_referrals_on_contact_id"
     t.index ["project_id"], name: "index_ad_referrals_on_project_id"
     t.index ["received_at"], name: "index_ad_referrals_on_received_at"
+  end
+
+  create_table "ads", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.bigint "user_id"
+    t.boolean "demo", default: false, null: false
+    t.string "ref", null: false
+    t.string "state", default: "creating", null: false
+    t.string "name", null: false
+    t.string "headline", null: false
+    t.text "primary_text", null: false
+    t.string "greeting", null: false
+    t.string "prefilled_message", null: false
+    t.string "special_ad_category", default: "NONE", null: false
+    t.string "country", null: false
+    t.string "city_key"
+    t.string "city_name"
+    t.integer "radius_km"
+    t.integer "age_min", default: 18, null: false
+    t.integer "age_max", default: 65, null: false
+    t.string "gender", default: "all", null: false
+    t.string "currency", null: false
+    t.bigint "daily_budget_minor", null: false
+    t.date "end_date", null: false
+    t.datetime "end_at", null: false
+    t.string "timezone_name", null: false
+    t.string "dsa_payor"
+    t.string "dsa_beneficiary"
+    t.string "ad_account_id"
+    t.string "page_id"
+    t.string "instagram_user_id"
+    t.string "phone_number_id"
+    t.string "whatsapp_number"
+    t.string "image_hash"
+    t.string "meta_campaign_id"
+    t.string "meta_adset_id"
+    t.string "meta_creative_id"
+    t.string "meta_ad_id"
+    t.integer "create_attempt", default: 1, null: false
+    t.string "create_step"
+    t.datetime "claimed_at"
+    t.string "effective_status"
+    t.jsonb "review_feedback", default: [], null: false
+    t.text "last_error"
+    t.text "pause_error"
+    t.datetime "previewed_at"
+    t.datetime "published_at"
+    t.datetime "paused_at"
+    t.datetime "synced_at"
+    t.bigint "impressions", default: 0, null: false
+    t.bigint "reach", default: 0, null: false
+    t.bigint "clicks", default: 0, null: false
+    t.bigint "conversations", default: 0, null: false
+    t.decimal "spend", precision: 16, scale: 2, default: "0.0", null: false
+    t.datetime "results_synced_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["project_id", "created_at"], name: "index_ads_on_project_id_and_created_at"
+    t.index ["project_id"], name: "index_ads_on_project_id"
+    t.index ["ref"], name: "index_ads_on_ref", unique: true
+    t.index ["state", "synced_at"], name: "index_ads_on_state_and_synced_at"
+    t.index ["user_id"], name: "index_ads_on_user_id"
+  end
+
+  create_table "ads_connections", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.bigint "connected_by_id"
+    t.boolean "demo", default: false, null: false
+    t.string "status", default: "pending_assets", null: false
+    t.string "meta_user_id"
+    t.string "client_business_id"
+    t.text "access_token"
+    t.datetime "token_expires_at"
+    t.text "pending_access_token"
+    t.jsonb "pending", default: {}, null: false
+    t.string "ad_account_id"
+    t.string "ad_account_name"
+    t.string "page_id"
+    t.string "page_name"
+    t.string "instagram_user_id"
+    t.string "instagram_username"
+    t.string "currency"
+    t.string "timezone_name"
+    t.integer "account_status"
+    t.boolean "payment_method", default: false, null: false
+    t.bigint "min_daily_budget"
+    t.string "dsa_payor"
+    t.string "dsa_beneficiary"
+    t.datetime "terms_accepted_at"
+    t.bigint "terms_accepted_by_id"
+    t.datetime "checked_at"
+    t.datetime "throttled_until"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["connected_by_id"], name: "index_ads_connections_on_connected_by_id"
+    t.index ["meta_user_id"], name: "index_ads_connections_on_meta_user_id"
+    t.index ["project_id"], name: "index_ads_connections_on_project_id", unique: true
+    t.index ["terms_accepted_by_id"], name: "index_ads_connections_on_terms_accepted_by_id"
   end
 
   create_table "campaign_recipients", force: :cascade do |t|
@@ -444,6 +542,11 @@ ActiveRecord::Schema[8.0].define(version: 2027_01_01_130000) do
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "ad_referrals", "contacts"
   add_foreign_key "ad_referrals", "projects"
+  add_foreign_key "ads", "projects"
+  add_foreign_key "ads", "users"
+  add_foreign_key "ads_connections", "projects"
+  add_foreign_key "ads_connections", "users", column: "connected_by_id"
+  add_foreign_key "ads_connections", "users", column: "terms_accepted_by_id"
   add_foreign_key "campaign_recipients", "campaigns"
   add_foreign_key "campaigns", "projects"
   add_foreign_key "campaigns", "templates"

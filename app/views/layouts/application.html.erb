@@ -92,6 +92,11 @@
                 <%= link_to campaigns_path, class: nav_class(campaigns_path) do %>
                   <%= nav_icon(:campaigns) %> Campaigns
                 <% end %>
+                <% if Ads::Access.visible?(current_project) %>
+                  <%= link_to ads_path, class: nav_class(ads_path) do %>
+                    <%= nav_icon(:ads) %> Ads
+                  <% end %>
+                <% end %>
                 <%= link_to manage_path, class: nav_class(manage_path) do %>
                   <%= nav_icon(:manage) %> Manage
                 <% end %>

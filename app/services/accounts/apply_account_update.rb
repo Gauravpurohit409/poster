@@ -14,7 +14,10 @@ module Accounts
 
       case event
       when "PARTNER_APP_UNINSTALLED", "ACCOUNT_DELETED"
-        account.release_meta_connection!
+        AdsConnection.locked_for(account.project) do
+          pause_ads(account)
+          account.release_meta_connection!
+        end
       when "DISABLED_UPDATE"
         apply_ban(account)
       when "ACCOUNT_RESTRICTION", "ACCOUNT_OFFBOARDED"
@@ -27,6 +30,14 @@ module Accounts
     end
 
     private
+
+    # The number can no longer answer, so ads pointing at it must stop spending.
+    # A failure stays on the ad and is shown to the client.
+    def pause_ads(account)
+      Ads::PauseAll.call(account.project).failed.each do |ad|
+        Rails.logger.error("Ad #{ad.id} could not be paused after a WhatsApp account update: #{ad.pause_error}")
+      end
+    end
 
     def waba_id
       value.dig("waba_info", "waba_id").presence ||
@@ -46,6 +57,7 @@ module Accounts
       case value.dig("ban_info", "waba_ban_state").to_s
       when "DISABLE"
         account.update!(restricted: true)
+        pause_ads(account)
       when "REINSTATE"
         account.update!(restricted: false)
       when "SCHEDULE_FOR_DISABLE"

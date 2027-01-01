@@ -1,4 +1,4 @@
-demo = User.find_or_initialize_by(email: "demo@marquee.test")
+demo = User.find_or_initialize_by(email: User::PUBLIC_DEMO_EMAIL)
 if demo.new_record?
   demo.name = "Asha Menon"
   demo.company = "Northwind Grocery"

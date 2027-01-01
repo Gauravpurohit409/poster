@@ -31,10 +31,17 @@ class ProjectsController < ApplicationController
     return if performed?
 
     project = current_project
+    ads = Ads::PauseAll.call(project)
+    if ads.failed.any? && params[:delete_anyway] != "1"
+      warn_about_unpaused_ads(ads)
+      return redirect_to manage_path(ads_still_running: 1)
+    end
+
     project.disconnect_from_meta
     project.destroy!
     session.delete(:project_id)
     redirect_to dashboard_path, notice: "Project deleted."
+    warn_about_unpaused_ads(ads)
   end
 
   private

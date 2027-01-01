@@ -12,6 +12,9 @@ RSpec.describe "Legal pages", type: :request do
     expect(response.body).to include("mrigank.nehra@novacapitaaldxb.com")
     expect(response.body).to include("opt out")
     expect(response.body).to include("7 December 2026")
+    expect(response.body).to include("1 January 2027")
+    expect(response.body).to include("/webhooks/deauthorize")
+    expect(response.body).to include("Meta access token, encrypted")
     expect(response.body).to include("We do not sell personal data.")
     expect(response.body).to include("not for children under 18")
     expect(response.body).to include("Render")
@@ -29,6 +32,11 @@ RSpec.describe "Legal pages", type: :request do
 
     get terms_path
     expect(response).to have_http_status(:ok)
+    expect(response.body).to include("Meta bills the ad account directly")
+    expect(response.body).to include("charges no fee for ads")
+    expect(response.body).to include("more than it on a given day")
+    expect(response.body).to include(Ads::Links::SELF_SERVE_AD_TERMS)
+    expect(response.body).to include(Ads::Links::ADVERTISING_STANDARDS)
   end
 
   it "links privacy and terms from the public pages and the signed-in desk" do

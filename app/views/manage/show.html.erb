@@ -168,6 +168,10 @@
       <h2 class="text-lg font-semibold">Delete project</h2>
       <p class="mt-1 text-sm text-[#6a776f]">Only an owner can delete this project and its WhatsApp connection, contacts, and campaigns.</p>
       <%= button_to "Delete project", project_path(current_project), method: :delete, class: "#{btn_danger} mt-4", form: { data: { turbo_confirm: "Delete this project and all of its data?" } } %>
+      <% if params[:ads_still_running].present? %>
+        <p class="mt-4 rounded-lg bg-[#fff5f2] px-4 py-3 text-sm text-[#7a2a22]">The project was kept because its ads could not be paused. Pause them in Ads Manager first. Delete anyway only after that: <%= app_name %> cannot pause them once the project is gone.</p>
+        <%= button_to "Delete anyway", project_path(current_project), method: :delete, params: { delete_anyway: "1" }, class: "#{btn_danger} mt-3", form: { data: { turbo_confirm: "I have paused these ads in Ads Manager, or accept that they keep spending. Delete anyway?" } } %>
+      <% end %>
     </section>
   <% end %>
 </div>

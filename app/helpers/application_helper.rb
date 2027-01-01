@@ -87,7 +87,8 @@ module ApplicationHelper
       templates: "M6 4h9l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm8 1.5V10h4.5",
       connection: "M8 4h8a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm4 14h.01",
       profile: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 8c0-3.3 3.1-6 7-6s7 2.7 7 6",
-      manage: "M4 7h16M4 12h16M4 17h10"
+      manage: "M4 7h16M4 12h16M4 17h10",
+      ads: "M4 10v4h3l7 4V6l-7 4H4zm13-1a4 4 0 0 1 0 6"
     }
     tag.svg(viewBox: "0 0 24 24", class: "h-4 w-4 shrink-0", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "aria-hidden": true) do
       tag.path(d: paths.fetch(name), "stroke-linecap": "round", "stroke-linejoin": "round")

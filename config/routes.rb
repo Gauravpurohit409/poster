@@ -74,6 +74,19 @@ Rails.application.routes.draw do
     post :official_business_account
   end
 
+  resource :ads_connection, only: %i[show create update destroy], path: "ads/connection" do
+    post :check
+  end
+  resources :ads, only: %i[index new create show destroy] do
+    get :cities, on: :collection
+    member do
+      post :publish
+      post :pause
+      post :resume
+      post :refresh
+    end
+  end
+
   resource :settings, only: %i[show update] do
     get :embedded_signup, to: redirect("/settings")
     post :embedded_signup, action: :connect
@@ -84,6 +97,7 @@ Rails.application.routes.draw do
     get "meta", to: "meta#verify", as: :meta
     post "meta", to: "meta#receive"
     post "data_deletion", to: "data_deletion#create"
+    post "deauthorize", to: "deauthorize#create"
     get "data_deletion/:code", to: "/data_deletion#show", as: :data_deletion_status
   end
 

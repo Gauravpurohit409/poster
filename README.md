@@ -1,6 +1,6 @@
 # Poster
 
-Poster is a WhatsApp marketing workspace. You connect a number, keep the audience, launch an approved campaign, and read and answer messages in Live Chat.
+Poster is a WhatsApp marketing workspace. You connect a number, keep the audience, launch an approved campaign, run ads that open a WhatsApp chat, and read and answer messages in Live Chat.
 
 The signed-in workspace follows that order: Home, WhatsApp, Contacts, Templates, Campaigns, and Live Chat. Campaign creation is a guided path: choose a template, set the audience, review, then launch. It is a Rails monolith: Hotwire for the screens, PostgreSQL for the records, Sidekiq and Redis for the sends, and the WhatsApp Cloud API for the live calls. The product notes from the research sit in [WHATSAPP_CAMPAIGN_PLATFORM_RD.md](WHATSAPP_CAMPAIGN_PLATFORM_RD.md).
 
@@ -16,6 +16,23 @@ The signed-in workspace follows that order: Home, WhatsApp, Contacts, Templates,
 - Answer people in Live Chat with a text reply for 24 hours after their last message. Sent replies are stored with the thread. Live Chat does not send templates.
 - See which Click-to-WhatsApp ad or post a person came from. Their contact gets the source WhatsApp ad and their WhatsApp profile name when it has none. Messaging from an ad never opts anyone in to marketing.
 
+## Click-to-WhatsApp ads
+
+Owners and admins find **Ads** in the sidebar. An ad is a Facebook and Instagram image ad whose button opens a WhatsApp chat with the workspace's number. Meta bills the client's own ad account; Poster adds no fee.
+
+1. **Ad account** connects a Meta ad account and Facebook Page, after the client accepts Meta's advertising terms. Poster checks the account status, payment method, currency and minimum daily budget.
+2. **Create ad** takes a name, image, headline, text, special ad category, country with an optional city and radius, age, gender, daily budget, end date, greeting and prefilled message. The campaign, ad set, creative and ad are all created paused.
+3. The ad page shows the preview. **Publish** states the daily budget and end date before anything can spend.
+4. The same page shows review status and rejections, results (conversations, spend, cost per conversation, impressions, reach, clicks) and the campaign settings. **Pause ad** stops it.
+
+Each project has its own ads connection and ads. Like campaigns, they are for owners and managers; agents cannot see them or spend.
+
+Running ads are paused before ads or WhatsApp are disconnected, when the number changes, before a project is deleted, and when the member who connected ads is removed, becomes an agent or deletes their login (another owner or manager then reconnects). If Meta cannot be told to pause, Poster says so and links to Ads Manager.
+
+In a demo workspace the ad account, review and results are made up and nothing is sent to Meta. A review rejects text with “legal action”, “scam”, “you have won” or “guaranteed returns”.
+
+Real ads stay hidden until `META_ADS_CONFIG_ID` is set, and need a live WhatsApp number. The seeded public demo login can never connect a real ad account. Do not set it in production before Meta has approved the ads permissions; [docs/meta-app-review-use-case.md](docs/meta-app-review-use-case.md) lists the order and what is still unconfirmed.
+
 ## Demo mode
 
 A new workspace starts in demo mode, so you can use the product before a Meta app exists.
@@ -25,8 +42,9 @@ A new workspace starts in demo mode, so you can use the product before a Meta ap
 - Numbers ending in `0000` fail delivery. Every other number is marked delivered a couple of seconds after send.
 - Live Chat has Sample ad lead and Sample username lead buttons. Each runs a made-up ad message through the same processing as a real webhook, and you can reply to it.
 - Nothing is sent to WhatsApp while demo mode is on.
+- WhatsApp account and phone number ids cannot be typed. They only come from Meta's signup.
 
-Turn demo mode off under Connection once you have a WhatsApp Business account id, a phone number id, and a system user token. The token needs `whatsapp_business_messaging` and `whatsapp_business_management`.
+Demo mode turns off when you connect with Meta under WhatsApp. That needs `whatsapp_business_messaging` and `whatsapp_business_management`.
 
 ## Run it
 
@@ -65,6 +83,8 @@ redis-server --daemonize yes
 5. A business opens Connection and chooses Connect with Meta. Embedded Signup returns a code, and Poster exchanges it, subscribes to the WhatsApp account, and registers the phone number.
 
 Demo mode can still store a token for rehearsal. It does not call Meta.
+
+For ads, create a second Facebook Login for Business configuration, set `META_ADS_CONFIG_ID`, and set the app's deauthorize callback to `https://your-host/webhooks/deauthorize` and its data deletion URL to `https://your-host/webhooks/data_deletion`. Sidekiq reads review status and results on a schedule, so the worker must be running.
 
 The Profile page shows the business profile customers see on WhatsApp. Editable items have a pencil or a Change photo control. Empty fields show a prompt such as Add address. The phone number is read-only. Click the picture, display name, username, or any row to edit it. Demo mode keeps those edits in this workspace. Live mode writes them through Meta. Display name approval arrives on the `phone_number_name_update` webhook, and Poster then re-registers the number. Username status arrives on `business_username_updates`, including a Meta revocation. Official Business Accounts cannot change the display name here; Meta support has to do that.
 

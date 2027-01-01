@@ -39,6 +39,7 @@ class SettingsController < ApplicationController
 
     if Meta::EmbeddedSignup.connect(account: @account, code: params[:code], waba_id: params[:waba_id], phone_number_id: params[:phone_number_id])
       redirect_to settings_path, notice: "WhatsApp connected."
+      pause_ads_for_other_numbers
     else
       Rails.logger.warn("Embedded Signup failed for account #{@account.id}: #{@account.errors.full_messages.to_sentence}")
       render :show, status: :unprocessable_entity
@@ -47,16 +48,33 @@ class SettingsController < ApplicationController
 
   def disconnect
     @account = current_project.whatsapp_account
-    if Meta::EmbeddedSignup.disconnect(account: @account)
-      redirect_to settings_path, notice: "WhatsApp disconnected."
+    ads = nil
+    disconnected = AdsConnection.locked_for(current_project) do
+      ads = Ads::PauseAll.call(current_project)
+      Meta::EmbeddedSignup.disconnect(account: @account)
+    end
+    if disconnected
+      paused = ads.paused.any? ? " #{helpers.pluralize(ads.paused.size, "running ad")} paused." : ""
+      redirect_to settings_path, notice: "WhatsApp disconnected.#{paused}"
     else
       redirect_to settings_path, alert: @account.errors.full_messages.to_sentence
     end
+    warn_about_unpaused_ads(ads)
   end
 
   private
 
+  # An ad opens a chat with the number it was made for.
+  def pause_ads_for_other_numbers
+    stale = current_project.ads.may_be_spending.where.not(phone_number_id: @account.phone_number_id).or(
+      current_project.ads.may_be_spending.where(phone_number_id: nil)
+    )
+    warn_about_unpaused_ads(Ads::PauseAll.call(current_project, ads: stale))
+  end
+
   def account_params
-    params.require(:whatsapp_account).permit(:demo_mode, :waba_id, :phone_number_id, :display_phone, :access_token)
+    # Account and number ids only come from Meta's signup, so a demo workspace
+    # cannot claim another business's number.
+    params.require(:whatsapp_account).permit(:demo_mode, :display_phone, :access_token)
   end
 end
