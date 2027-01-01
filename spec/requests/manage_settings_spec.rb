@@ -48,8 +48,9 @@ RSpec.describe "Manage settings and teams", type: :request do
     get campaigns_path
     expect(response).to redirect_to(inbox_path)
 
-    patch contact_path(contact), params: { contact: { name: "Changed", attribute_values: { city: "Kolkata" } } }
-    expect(contact.reload.name).to eq("Asha")
+    patch contact_path(contact), params: { contact: { name: "Changed", first_name: "Asha", last_name: "Menon", attribute_values: { city: "Kolkata" } } }
+    expect(contact.reload.first_name).to eq("Asha")
+    expect(contact.last_name).to eq("Menon")
     expect(contact.attribute_value("city")).to eq("Kolkata")
   end
 
@@ -62,6 +63,19 @@ RSpec.describe "Manage settings and teams", type: :request do
 
     expect(response).to redirect_to(inbox_path(number: "919830001111"))
     expect(user.primary_project.outbound_messages.last.body).to eq("We are open")
+  end
+
+  it "lists built-in user attributes and refuses a reserved custom key" do
+    user = create(:user)
+    sign_in user
+
+    get manage_path
+    expect(response.body).to include("{$first_name}")
+    expect(response.body).to include("{$last_name}")
+    expect(response.body).to include("{$number}")
+
+    post manage_attributes_path, params: { key: "first_name", label: "First name" }
+    expect(user.primary_project.contact_attribute_definitions.find_by(key: "first_name")).to be_nil
   end
 
   it "reorders attributes on Manage" do

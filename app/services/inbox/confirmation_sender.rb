@@ -38,8 +38,16 @@ module Inbox
 
     def render_body
       contact = Contact.find_by(project_id: @account.project_id, phone_number: @to)
-      name = contact&.name.presence || ""
-      @body.gsub("{{name}}", name).strip.first(1024)
+      name = contact&.composed_name.presence || contact&.name.presence || ""
+      first_name = contact&.first_name.presence || ""
+      last_name = contact&.last_name.presence || ""
+      number = contact&.phone_number.presence || @to
+      @body.gsub("{{name}}", name)
+           .gsub("{$first_name}", first_name)
+           .gsub("{$last_name}", last_name)
+           .gsub("{$number}", number)
+           .gsub("{$name}", name)
+           .strip.first(1024)
     end
 
     def masked_number

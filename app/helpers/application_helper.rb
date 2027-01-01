@@ -159,6 +159,31 @@ module ApplicationHelper
     end
   end
 
+  def campaign_mapping_for(campaign, template, key)
+    mapping = campaign.parameter_mappings.to_h.stringify_keys[key].to_h.stringify_keys
+    source = params.dig(:parameter_mappings, key, :source).presence || mapping["source"].presence || UserAttribute.default_source_for(key)
+    fallback = params.dig(:parameter_mappings, key, :fallback).presence || mapping["fallback"].presence || params.dig(:default_parameters, key).presence || campaign.default_parameters[key].presence || template.example_values[key]
+    { "source" => source, "fallback" => fallback }
+  end
+
+  def campaign_preview_variables(text, template, campaign, prefix)
+    mappings = template.required_parameter_keys.index_with { |key| campaign_mapping_for(campaign, template, key) }
+    text.to_s.gsub(/\{\{(\d+)\}\}/) do
+      key = "#{prefix}_#{$1}"
+      mapping = mappings[key] || {}
+      UserAttribute.source_token(mapping["source"]) || mapping["fallback"].presence || "{{#{$1}}}"
+    end
+  end
+
+  def campaign_mapping_summary(template, campaign)
+    template.required_parameter_keys.map do |key|
+      mapping = campaign_mapping_for(campaign, template, key)
+      token = UserAttribute.source_token(mapping["source"]) || "Fixed value"
+      fallback = mapping["fallback"]
+      "#{template.parameter_label(key)}: #{token}#{fallback.present? ? " (fallback #{fallback})" : ""}"
+    end.join(" · ")
+  end
+
   def header_media_for(format, attachment, link)
     return if format.blank?
 

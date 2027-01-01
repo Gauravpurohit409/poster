@@ -45,12 +45,13 @@ class ContactsController < ApplicationController
     @lists = current_project.contact_lists.order(:name)
 
     if agent?
+      @contact.update(contact_params.slice(:first_name, :last_name))
       @contact.apply_attribute_values!(params.dig(:contact, :attribute_values) || {})
       redirect_to edit_contact_path(@contact), notice: "Attributes saved."
       return
     end
 
-    if @contact.update(contact_params.slice(:name, :phone_number, :source))
+    if @contact.update(contact_params.slice(:first_name, :last_name, :phone_number, :source))
       persist_associations(@contact, replace_tags: true)
       redirect_to edit_contact_path(@contact), notice: "Contact saved."
     else
@@ -155,7 +156,7 @@ class ContactsController < ApplicationController
   end
 
   def contact_params
-    params.require(:contact).permit(:name, :phone_number, :source, :tag_names, :list_id, :attribute_pairs, attribute_values: {})
+    params.require(:contact).permit(:name, :first_name, :last_name, :phone_number, :source, :tag_names, :list_id, :attribute_pairs, attribute_values: {})
   end
 
   def persist_associations(contact, replace_tags: false)

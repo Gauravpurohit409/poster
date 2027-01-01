@@ -8,6 +8,18 @@ RSpec.describe Contact, type: :model do
 
     expect(contact.phone_number).to eq("919830001111")
     expect(contact.name).to eq("Asha Menon")
+    expect(contact.first_name).to eq("Asha")
+    expect(contact.last_name).to eq("Menon")
+  end
+
+  it "stores first name and last name as separate fields" do
+    contact = user.contacts.create!(first_name: "  Asha  ", last_name: " Menon ", phone_number: "919830001111")
+
+    expect(contact.first_name).to eq("Asha")
+    expect(contact.last_name).to eq("Menon")
+    expect(contact.name).to eq("Asha Menon")
+    expect(contact.attribute_value("first_name")).to eq("Asha")
+    expect(contact.attribute_value("number")).to eq("919830001111")
   end
 
   it "requires a phone number" do

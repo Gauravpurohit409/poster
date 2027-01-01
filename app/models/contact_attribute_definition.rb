@@ -6,6 +6,7 @@ class ContactAttributeDefinition < ApplicationRecord
   validates :key, presence: true, length: { maximum: 40 }
   validates :label, presence: true, length: { maximum: 80 }
   validate :key_unique_in_project
+  validate :key_is_not_reserved
 
   def self.find_or_create_for!(project:, key:, label: nil)
     cleaned = key.to_s.strip
@@ -28,5 +29,12 @@ class ContactAttributeDefinition < ApplicationRecord
     scope = project.contact_attribute_definitions.where("LOWER(key) = ?", key.downcase)
     scope = scope.where.not(id: id) if persisted?
     errors.add(:key, "is already used on this project") if scope.exists?
+  end
+
+  def key_is_not_reserved
+    return if key.blank?
+    return unless UserAttribute.reserved?(key)
+
+    errors.add(:key, "is reserved for a built-in user attribute")
   end
 end

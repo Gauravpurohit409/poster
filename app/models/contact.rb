@@ -25,18 +25,24 @@ class Contact < ApplicationRecord
   has_many :contact_attributes, dependent: :destroy
 
   before_validation :normalize_phone_number
-  before_validation :blank_name_to_nil
+  before_validation :normalize_person_names
   before_validation :default_source
 
   validates :phone_number, presence: true, uniqueness: { scope: :project_id, message: "is already on this project" }
   validates :name, length: { maximum: 80 }, allow_blank: true
+  validates :first_name, length: { maximum: 40 }, allow_blank: true
+  validates :last_name, length: { maximum: 40 }, allow_blank: true
   validates :source, inclusion: { in: SOURCES.keys }
   validate :phone_number_looks_valid
 
   attr_accessor :tag_names, :list_id, :attribute_pairs, :require_opt_in_source
 
   def display_name
-    name.presence || phone_number
+    composed_name.presence || name.presence || phone_number
+  end
+
+  def composed_name
+    [ first_name, last_name ].map { |part| part.to_s.strip.presence }.compact.join(" ").presence
   end
 
   def source_label
@@ -102,6 +108,8 @@ class Contact < ApplicationRecord
 
   def apply_attribute_pairs!(raw)
     parse_attribute_pairs(raw).each do |key, value|
+      next if UserAttribute.reserved?(key)
+
       ContactAttributeDefinition.find_or_create_for!(project: project, key: key)
       record = contact_attributes.find_or_initialize_by(key: key)
       record.value = value
@@ -122,7 +130,14 @@ class Contact < ApplicationRecord
   end
 
   def attribute_value(key)
-    contact_attributes.find { |attribute| attribute.key.to_s.casecmp?(key.to_s) }&.value
+    case key.to_s.strip.downcase
+    when "first_name" then first_name
+    when "last_name" then last_name
+    when "number", "phone", "phone_number" then phone_number
+    when "name" then composed_name.presence || name
+    else
+      contact_attributes.find { |attribute| attribute.key.to_s.casecmp?(key.to_s) }&.value
+    end
   end
 
   def add_to_list!(list)
@@ -141,8 +156,15 @@ class Contact < ApplicationRecord
     self.phone_number = PhoneNumbers.normalize(phone_number)
   end
 
-  def blank_name_to_nil
-    self.name = name.to_s.strip.presence
+  def normalize_person_names
+    self.first_name = first_name.to_s.strip.presence
+    self.last_name = last_name.to_s.strip.presence
+    if first_name.blank? && last_name.blank? && name.present? && !first_name_changed? && !last_name_changed?
+      parts = name.to_s.strip.split(/\s+/, 2)
+      self.first_name = parts[0].presence
+      self.last_name = parts[1].presence
+    end
+    self.name = composed_name
   end
 
   def default_source

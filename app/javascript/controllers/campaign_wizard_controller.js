@@ -5,15 +5,21 @@ export default class extends Controller {
     "step", "indicator", "reviewName", "reviewTemplate", "reviewAudience", "reviewConsent", "reviewNote", "reviewMedia",
     "reviewVariables", "reviewCost", "reviewSchedule", "source", "contactsPanel", "pastePanel", "csvPanel", "consentPanel",
     "consentSkip", "summaryTotal", "summaryDuplicates", "summaryInvalid", "summaryOptedOut", "variable",
-    "sendMode", "scheduleFields", "scheduleDate", "scheduleTime"
+    "sendMode", "scheduleFields", "scheduleDate", "scheduleTime", "mapping"
   ]
-  static values = { index: { type: Number, default: 1 }, previewUrl: String, invalidUrl: String }
+  static values = { index: { type: Number, default: 1 }, previewUrl: String, invalidUrl: String, header: String, body: String }
 
   connect() {
     this.element.dataset.campaignWizardReady = "true"
     this.show(this.indexValue)
     this.sourceChanged()
     this.scheduleChanged()
+    this.mappingChanged()
+  }
+
+  mappingChanged() {
+    this.refreshMappedPreview()
+    this.fillReview()
   }
 
   next() {
@@ -194,7 +200,12 @@ export default class extends Controller {
       this.reviewMediaTarget.textContent = mediaFile?.files?.[0]?.name || mediaUrl?.value || "No media"
     }
     if (this.hasReviewVariablesTarget) {
-      const values = this.variableTargets.map((input) => `${input.dataset.variableLabel || input.dataset.variableKey}: ${input.value || "—"}`)
+      const values = this.variableTargets.map((input) => {
+        const mapping = this.mappingTargets.find((select) => select.dataset.variableKey === input.dataset.variableKey)
+        const token = this.mappingToken(mapping)
+        const fallback = input.value ? ` (fallback ${input.value})` : ""
+        return `${input.dataset.variableLabel || input.dataset.variableKey}: ${token}${fallback}`
+      })
       this.reviewVariablesTarget.textContent = values.length ? values.join(" · ") : "None"
     }
     if (this.hasReviewCostTarget && this.summary?.estimated_cost) {
@@ -291,6 +302,35 @@ export default class extends Controller {
 
   selectedSource() {
     return this.sourceTargets.find((input) => input.checked)?.value || "paste"
+  }
+
+  mappingToken(select) {
+    if (!select || select.value === "fixed") return "Fixed value"
+    const option = select.selectedOptions[0]
+    return option?.textContent?.trim() || select.value
+  }
+
+  refreshMappedPreview() {
+    const header = this.fillMappedText(this.headerValue, "header")
+    const body = this.fillMappedText(this.bodyValue, "body")
+    this.element.querySelectorAll("[data-campaign-preview='header']").forEach((node) => {
+      node.textContent = header
+      node.classList.toggle("hidden", !header)
+    })
+    this.element.querySelectorAll("[data-campaign-preview='body']").forEach((node) => {
+      node.textContent = body
+    })
+  }
+
+  fillMappedText(text, prefix) {
+    return String(text || "").replace(/\{\{(\d+)\}\}/g, (_match, number) => {
+      const key = `${prefix}_${number}`
+      const mapping = this.mappingTargets.find((select) => select.dataset.variableKey === key)
+      const fallback = this.variableTargets.find((input) => input.dataset.variableKey === key)
+      if (!mapping) return `{{${number}}}`
+      if (mapping.value === "fixed") return fallback?.value || `{{${number}}}`
+      return this.mappingToken(mapping)
+    })
   }
 
   csrfToken() {

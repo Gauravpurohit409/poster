@@ -40,10 +40,12 @@ RSpec.describe "Contacts", type: :request do
     other = create(:user)
     sign_in user
 
-    post contacts_path, params: { contact: { name: "Asha Menon", phone_number: "+91 98300 01111", source: "website_form", tag_names: "vip, weekend" } }
+    post contacts_path, params: { contact: { first_name: "Asha", last_name: "Menon", phone_number: "+91 98300 01111", source: "website_form", tag_names: "vip, weekend" } }
 
     expect(response).to redirect_to(contacts_path)
     contact = user.contacts.find_by!(phone_number: "919830001111")
+    expect(contact.first_name).to eq("Asha")
+    expect(contact.last_name).to eq("Menon")
     expect(contact.name).to eq("Asha Menon")
     expect(contact.source).to eq("website_form")
     expect(contact.tags.map(&:name)).to match_array(%w[vip weekend])
@@ -133,12 +135,15 @@ RSpec.describe "Contacts", type: :request do
     contact = user.contacts.find_by!(phone_number: "919830001111")
     expect(contact.tags.map(&:name)).to eq([ "vip" ])
     expect(contact.contact_attributes.find_by(key: "city").value).to eq("Kolkata")
+    expect(contact.first_name).to eq("Asha")
+    expect(contact.last_name).to eq("Menon")
 
     get export_contacts_path
     expect(response).to have_http_status(:ok)
     expect(response.media_type).to eq("text/csv")
     expect(response.body).to include("919830001111")
     expect(response.body).to include("Asha Menon")
+    expect(response.body).to include("first_name")
   end
 
   it "opens the campaign wizard with a selection and excludes opted-out and blocked contacts" do
@@ -160,6 +165,16 @@ RSpec.describe "Contacts", type: :request do
     expect(audience).not_to include("919830002222")
     expect(audience).not_to include("919830003333")
     expect(response.body).to include("opted-out or blocked")
+  end
+
+  it "shows first name and last name on the add contact form" do
+    sign_in create(:user)
+
+    get new_contact_path
+
+    expect(response.body).to include("First name")
+    expect(response.body).to include("Last name")
+    expect(response.body).not_to include(">Name<")
   end
 
   it "blocks selected contacts" do
