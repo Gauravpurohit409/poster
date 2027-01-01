@@ -39,6 +39,26 @@ module Meta
     class RateLimitError < Error; end
     class UsernameChangeLimitError < Error; end
 
+    # Error 10 for a send billed to a Messaging account the token cannot use.
+    # Meta still calls it a "Paid Message Account" in the message.
+    class MessagingAccountError < Error
+      PATTERN = /Paid Message Account (\d+)/i
+
+      def messaging_account_id
+        message[PATTERN, 1]
+      end
+
+      def explain(connected_id:, first_id:)
+        accounts = "Messaging account #{first_id}"
+        accounts += " or the connected one, #{connected_id}" if first_id != connected_id
+        text = "Meta would not send this because Poster's connection cannot use #{accounts}. " \
+          "A Messaging account holds your templates and billing. Ask a business admin to check access to it in " \
+          "Meta Business Suite under Settings, Accounts, Messaging accounts. If access looks right, disconnect " \
+          "and connect again on the WhatsApp page."
+        self.class.new(text, code: code, subcode: subcode, fbtrace_id: fbtrace_id, body: body)
+      end
+    end
+
     GRAPH_VERSION = ENV.fetch("META_GRAPH_VERSION", "v26.0")
     RATE_LIMIT_CODES = %w[130429 80007 131048 131056].freeze
     USERNAME_CHANGE_LIMIT_SUBCODE = "2655131"
@@ -75,10 +95,7 @@ module Meta
         return { "messages" => [ { "id" => "wamid.demo.#{SecureRandom.hex(12)}" } ] }
       end
 
-      post(
-        "#{@account.phone_number_id}/messages",
-        MessagePayload.build(template: template, to: to, parameters: parameters, media: media)
-      )
+      send_message(MessagePayload.build(template: template, to: to, parameters: parameters, media: media))
     end
 
     # +to+ is a phone number. +recipient+ is a business-scoped user id, used only
@@ -90,15 +107,12 @@ module Meta
 
       # Without the plus sign Meta may prepend the business's own country code.
       address = to.present? ? { to: "+#{PhoneNumbers.normalize(to)}" } : { recipient: recipient }
-      post(
-        "#{@account.phone_number_id}/messages",
-        {
-          messaging_product: "whatsapp",
-          recipient_type: "individual",
-          **address,
-          type: "text",
-          text: { preview_url: false, body: body }
-        }
+      send_message(
+        messaging_product: "whatsapp",
+        recipient_type: "individual",
+        **address,
+        type: "text",
+        text: { preview_url: false, body: body }
       )
     end
 
@@ -193,6 +207,27 @@ module Meta
     end
 
     private
+
+    # Meta picks the Messaging account from the token and number. The connected one
+    # is named only after Meta picks one the token cannot use: naming it up front
+    # would break accounts whose stored id is not the one they send through.
+    # A refused send delivers nothing, so sending again cannot duplicate it.
+    def send_message(payload)
+      path = "#{@account.phone_number_id}/messages"
+      connected_id = @account.waba_id
+      begin
+        post(path, payload)
+      rescue MessagingAccountError => refused
+        first_id = refused.messaging_account_id
+        raise refused.explain(connected_id: connected_id, first_id: first_id) if first_id == connected_id
+
+        begin
+          post(path, payload.merge(messaging_account_id: connected_id))
+        rescue MessagingAccountError => again
+          raise again.explain(connected_id: connected_id, first_id: first_id)
+        end
+      end
+    end
 
     # Meta's resumable upload API turns the sample file into the handle a media header example needs.
     def upload_header_sample(template)
@@ -316,6 +351,9 @@ module Meta
       end
       if RATE_LIMIT_CODES.include?(failure.code.to_s)
         raise RateLimitError.new(failure.message, code: failure.code, subcode: failure.subcode, fbtrace_id: failure.fbtrace_id, body: data)
+      end
+      if failure.code.to_s == "10" && failure.message.match?(MessagingAccountError::PATTERN)
+        raise MessagingAccountError.new(failure.message, code: failure.code, subcode: failure.subcode, fbtrace_id: failure.fbtrace_id, body: data)
       end
 
       raise failure
