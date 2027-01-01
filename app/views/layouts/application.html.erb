@@ -64,17 +64,10 @@
                   <%= link_to "All projects", projects_path, class: "text-xs font-semibold text-[#128c4a] hover:text-[#0e733c]" %>
                 <% end %>
               </div>
-              <% choosing_project = request.path == projects_path %>
-              <% current_user.memberships.includes(:project).order(:id).each do |membership| %>
-                <%= button_to switch_project_path(membership.project), method: :post, class: "flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm #{!choosing_project && membership.project_id == current_project.id ? "bg-[#e7f6ee] font-medium text-[#0e733c]" : "text-[#3d4a44] hover:bg-[#f3f6f4]"}" do %>
-                  <span class="truncate"><%= membership.project.name %></span>
-                  <span class="text-xs text-[#6a776f]"><%= membership.role %></span>
-                <% end %>
-              <% end %>
-              <%= form_with url: projects_path, class: "flex gap-2 px-1" do %>
-                <input type="text" name="name" maxlength="120" placeholder="New project" class="w-full rounded-lg border border-[#d7e0db] px-2 py-1.5 text-sm">
-                <button type="submit" class="rounded-lg bg-white px-2 py-1.5 text-xs font-semibold ring-1 ring-[#d7e0db]">Create</button>
-              <% end %>
+              <div class="rounded-lg bg-[#e7f6ee] px-3 py-2">
+                <p class="truncate text-sm font-medium text-[#0e733c]"><%= current_project.name %></p>
+                <p class="text-xs capitalize text-[#6a776f]"><%= current_membership.role %></p>
+              </div>
             </div>
 
             <nav class="mt-5 space-y-1" aria-label="Primary">

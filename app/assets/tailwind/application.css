@@ -20,6 +20,12 @@ body {
   font-family: var(--font-sans);
 }
 
+button,
+[type="submit"],
+[role="button"] {
+  cursor: pointer;
+}
+
 [data-campaign-wizard-ready="true"] [data-campaign-wizard-target="step"]:not(.is-active) {
   display: none;
 }

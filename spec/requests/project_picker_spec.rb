@@ -31,6 +31,7 @@ RSpec.describe "Project picker", type: :request do
     expect(response.body).to include("Second desk")
     expect(response.body).to include("Create a new project")
     expect(response.body).to include("Sign out")
+    expect(response.body).to include("cursor-pointer")
     expect(response.body).not_to include("Live Chat")
     expect(response.body).not_to include("All projects")
   end
@@ -119,6 +120,7 @@ RSpec.describe "Project picker", type: :request do
     expect(response.body).to include("Second desk")
     expect(response.body).to include("Live Chat")
     expect(response.body).to include("All projects")
+    expect(response.body).not_to include("First desk")
 
     get contacts_path
     expect(response.body).to include("Second contact")
