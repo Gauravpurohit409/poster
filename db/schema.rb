@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2027_01_01_120000) do
+ActiveRecord::Schema[8.0].define(version: 2027_01_01_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -40,6 +40,21 @@ ActiveRecord::Schema[8.0].define(version: 2027_01_01_120000) do
     t.bigint "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "ad_referrals", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.bigint "contact_id", null: false
+    t.string "source_id", null: false
+    t.string "source_type", null: false
+    t.string "headline"
+    t.string "ctwa_clid"
+    t.datetime "received_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["contact_id"], name: "index_ad_referrals_on_contact_id"
+    t.index ["project_id"], name: "index_ad_referrals_on_project_id"
+    t.index ["received_at"], name: "index_ad_referrals_on_received_at"
   end
 
   create_table "campaign_recipients", force: :cascade do |t|
@@ -99,7 +114,7 @@ ActiveRecord::Schema[8.0].define(version: 2027_01_01_120000) do
 
   create_table "consents", force: :cascade do |t|
     t.bigint "user_id", null: false
-    t.string "phone_number", null: false
+    t.string "phone_number"
     t.string "source", null: false
     t.text "wording", null: false
     t.datetime "consented_at", null: false
@@ -108,9 +123,12 @@ ActiveRecord::Schema[8.0].define(version: 2027_01_01_120000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "project_id", null: false
+    t.string "bsuid"
+    t.index ["project_id", "bsuid"], name: "index_consents_on_project_id_and_bsuid", unique: true, where: "(bsuid IS NOT NULL)"
     t.index ["project_id", "phone_number"], name: "index_consents_on_project_id_and_phone_number", unique: true
     t.index ["project_id"], name: "index_consents_on_project_id"
     t.index ["user_id"], name: "index_consents_on_user_id"
+    t.check_constraint "phone_number IS NOT NULL OR bsuid IS NOT NULL", name: "consents_phone_or_bsuid"
   end
 
   create_table "contact_attribute_definitions", force: :cascade do |t|
@@ -157,7 +175,7 @@ ActiveRecord::Schema[8.0].define(version: 2027_01_01_120000) do
 
   create_table "contacts", force: :cascade do |t|
     t.bigint "user_id", null: false
-    t.string "phone_number", null: false
+    t.string "phone_number"
     t.string "name"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -167,6 +185,9 @@ ActiveRecord::Schema[8.0].define(version: 2027_01_01_120000) do
     t.bigint "project_id", null: false
     t.string "first_name"
     t.string "last_name"
+    t.string "bsuid"
+    t.string "username"
+    t.index ["project_id", "bsuid"], name: "index_contacts_on_project_id_and_bsuid", unique: true, where: "(bsuid IS NOT NULL)"
     t.index ["project_id", "phone_number"], name: "index_contacts_on_project_id_and_phone_number", unique: true
     t.index ["project_id"], name: "index_contacts_on_project_id"
     t.index ["user_id", "blocked_at"], name: "index_contacts_on_user_id_and_blocked_at"
@@ -174,6 +195,7 @@ ActiveRecord::Schema[8.0].define(version: 2027_01_01_120000) do
     t.index ["user_id", "last_seen_at"], name: "index_contacts_on_user_id_and_last_seen_at"
     t.index ["user_id", "source"], name: "index_contacts_on_user_id_and_source"
     t.index ["user_id"], name: "index_contacts_on_user_id"
+    t.check_constraint "phone_number IS NOT NULL OR bsuid IS NOT NULL", name: "contacts_phone_or_bsuid"
   end
 
   create_table "data_deletion_requests", force: :cascade do |t|
@@ -188,16 +210,19 @@ ActiveRecord::Schema[8.0].define(version: 2027_01_01_120000) do
   create_table "inbound_messages", force: :cascade do |t|
     t.bigint "whatsapp_account_id", null: false
     t.string "wa_message_id", null: false
-    t.string "from_number", null: false
+    t.string "from_number"
     t.string "message_type", default: "text", null: false
     t.text "body"
     t.datetime "received_at", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "from_bsuid"
     t.index ["wa_message_id"], name: "index_inbound_messages_on_wa_message_id", unique: true
+    t.index ["whatsapp_account_id", "from_bsuid"], name: "index_inbound_messages_on_whatsapp_account_id_and_from_bsuid"
     t.index ["whatsapp_account_id", "from_number"], name: "index_inbound_messages_on_whatsapp_account_id_and_from_number"
     t.index ["whatsapp_account_id", "received_at"], name: "index_inbound_messages_on_whatsapp_account_id_and_received_at"
     t.index ["whatsapp_account_id"], name: "index_inbound_messages_on_whatsapp_account_id"
+    t.check_constraint "from_number IS NOT NULL OR from_bsuid IS NOT NULL", name: "inbound_messages_phone_or_bsuid"
   end
 
   create_table "list_members", force: :cascade do |t|
@@ -249,7 +274,7 @@ ActiveRecord::Schema[8.0].define(version: 2027_01_01_120000) do
     t.bigint "project_id", null: false
     t.bigint "whatsapp_account_id", null: false
     t.bigint "user_id"
-    t.string "to_number", null: false
+    t.string "to_number"
     t.text "body", null: false
     t.string "kind", default: "chat", null: false
     t.string "message_id"
@@ -258,10 +283,13 @@ ActiveRecord::Schema[8.0].define(version: 2027_01_01_120000) do
     t.datetime "sent_at", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "to_bsuid"
     t.index ["project_id"], name: "index_outbound_messages_on_project_id"
     t.index ["user_id"], name: "index_outbound_messages_on_user_id"
+    t.index ["whatsapp_account_id", "to_bsuid"], name: "index_outbound_messages_on_whatsapp_account_id_and_to_bsuid"
     t.index ["whatsapp_account_id", "to_number", "sent_at"], name: "index_outbound_messages_on_account_number_sent"
     t.index ["whatsapp_account_id"], name: "index_outbound_messages_on_whatsapp_account_id"
+    t.check_constraint "to_number IS NOT NULL OR to_bsuid IS NOT NULL", name: "outbound_messages_phone_or_bsuid"
   end
 
   create_table "project_invites", force: :cascade do |t|
@@ -414,6 +442,8 @@ ActiveRecord::Schema[8.0].define(version: 2027_01_01_120000) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "ad_referrals", "contacts"
+  add_foreign_key "ad_referrals", "projects"
   add_foreign_key "campaign_recipients", "campaigns"
   add_foreign_key "campaigns", "projects"
   add_foreign_key "campaigns", "templates"

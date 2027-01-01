@@ -78,6 +78,8 @@ module Campaigns
 
       contact_rows.each do |contact|
         phone = PhoneNumbers.normalize(contact.phone_number)
+        next if phone.blank?
+
         records[phone] = Entry.new(
           phone: phone,
           name: contact.name.presence || contact.display_name,
@@ -88,7 +90,7 @@ module Campaigns
         )
       end
 
-      @project.consents.find_each do |consent|
+      @project.consents.where.not(phone_number: nil).find_each do |consent|
         phone = consent.phone_number
         current = records[phone] || Entry.new(phone: phone, name: nil, opted_in: false, opted_out: false, blocked: false, source: consent.source)
         current.opted_in = consent.active?
@@ -116,11 +118,11 @@ module Campaigns
     def contact_rows
       return [] unless contact_model?
 
-      @project.contacts.order(:phone_number)
+      @project.contacts.where.not(phone_number: nil).order(:phone_number)
     end
 
     def extra_phones
-      inbound = @project.inbound_messages.distinct.pluck(:from_number)
+      inbound = @project.inbound_messages.where.not(from_number: nil).distinct.pluck(:from_number)
       recipients = CampaignRecipient.joins(:campaign).where(campaigns: { project_id: @project.id }).distinct.pluck(:phone_number)
       (inbound + recipients).map { |phone| PhoneNumbers.normalize(phone) }.uniq
     end
@@ -138,7 +140,7 @@ module Campaigns
     end
 
     def option_for(record)
-      { id: record.id, name: record.name.presence || record.id.to_s, count: record.contacts.count }
+      { id: record.id, name: record.name.presence || record.id.to_s, count: record.contacts.where.not(phone_number: nil).count }
     end
 
     def phones_for(record)

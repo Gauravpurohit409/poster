@@ -19,11 +19,19 @@
     <div class="mt-4">
       <%= form.label :phone_number, "Mobile with country code", class: label_class %>
       <% if agent? %>
-        <p class="mt-1 text-sm"><%= @contact.phone_number %></p>
+        <p class="mt-1 text-sm"><%= @contact.phone_number.presence || "Not shared" %></p>
       <% else %>
-        <%= form.telephone_field :phone_number, required: true, class: field_class %>
+        <%= form.telephone_field :phone_number, required: @contact.bsuid.blank?, class: field_class %>
       <% end %>
     </div>
+    <% if @contact.bsuid.present? %>
+      <dl class="mt-4 space-y-1 text-sm">
+        <% if @contact.handle %>
+          <div class="flex gap-2"><dt class="text-[#6a776f]">WhatsApp username</dt><dd><%= @contact.handle %></dd></div>
+        <% end %>
+        <div class="flex gap-2"><dt class="text-[#6a776f]">WhatsApp user ID</dt><dd class="break-all"><%= @contact.bsuid %></dd></div>
+      </dl>
+    <% end %>
     <% unless agent? %>
       <div class="mt-4">
         <%= form.label :source, "Source", class: label_class %>

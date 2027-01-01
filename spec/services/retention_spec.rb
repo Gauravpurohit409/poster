@@ -3,7 +3,7 @@ require "rake"
 
 RSpec.describe Retention do
   around do |example|
-    keys = %w[RETENTION_WEBHOOK_DAYS RETENTION_RECIPIENT_DAYS]
+    keys = %w[RETENTION_WEBHOOK_DAYS RETENTION_RECIPIENT_DAYS RETENTION_AD_REFERRAL_DAYS]
     saved = keys.to_h { |key| [ key, ENV[key] ] }
     keys.each { |key| ENV.delete(key) }
     example.run
@@ -89,6 +89,24 @@ RSpec.describe Retention do
     expect(described_class.webhook_days).to eq(30)
     ENV["RETENTION_WEBHOOK_DAYS"] = "nope"
     expect(described_class.webhook_days).to eq(30)
+  end
+
+  it "keeps ad referrals on their own window, longer than the messages they arrived on" do
+    user = create(:user)
+    contact = user.contacts.create!(bsuid: "IN.1001", source: "whatsapp_ad")
+    attrs = { project: contact.project, source_id: "120210000000000000", source_type: "ad" }
+    old = contact.ad_referrals.create!(**attrs, received_at: 181.days.ago)
+    kept = contact.ad_referrals.create!(**attrs, received_at: 40.days.ago)
+
+    result = described_class.purge!
+
+    expect(AdReferral.find_by(id: old.id)).to be_nil
+    expect(AdReferral.find_by(id: kept.id)).to be_present
+    expect(contact.reload).to be_present
+    expect(result[:ad_referrals]).to eq(1)
+
+    ENV["RETENTION_AD_REFERRAL_DAYS"] = "30"
+    expect(described_class.purge![:ad_referrals]).to eq(1)
   end
 
   it "runs the rake task" do

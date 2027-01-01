@@ -42,7 +42,7 @@ module Contacts
       return scope if query.blank?
 
       like = "%#{ActiveRecord::Base.sanitize_sql_like(query)}%"
-      scope.where("contacts.name ILIKE :q OR contacts.first_name ILIKE :q OR contacts.last_name ILIKE :q OR contacts.phone_number ILIKE :q OR contacts.source ILIKE :q", q: like)
+      scope.where("contacts.name ILIKE :q OR contacts.first_name ILIKE :q OR contacts.last_name ILIKE :q OR contacts.phone_number ILIKE :q OR contacts.username ILIKE :handle OR contacts.source ILIKE :q", q: like, handle: "%#{ActiveRecord::Base.sanitize_sql_like(query.delete_prefix("@"))}%")
     end
 
     def apply_list(scope)
@@ -132,13 +132,20 @@ module Contacts
 
     def apply_opted_in(scope, condition)
       wanted = ActiveModel::Type::Boolean.new.cast(condition[:value])
-      opted_in_numbers = Consent.where(project_id: @project.id, revoked_at: nil).select(:phone_number)
-      opted_out_numbers = Consent.where(project_id: @project.id).where.not(revoked_at: nil).select(:phone_number)
+      opted_in = consent_matches(Consent.where(project_id: @project.id, revoked_at: nil))
+      opted_out = consent_matches(Consent.where(project_id: @project.id).where.not(revoked_at: nil))
       if wanted
-        scope.where(phone_number: opted_in_numbers).where.not(phone_number: opted_out_numbers)
+        scope.merge(opted_in).where.not(id: @project.contacts.merge(opted_out).select(:id))
       else
-        scope.where(phone_number: opted_out_numbers)
+        scope.merge(opted_out)
       end
+    end
+
+    # Contacts matched to consent records by number or BSUID. A NULL in the list
+    # would make NOT IN match nothing, so both lists leave them out.
+    def consent_matches(consents)
+      Contact.where(phone_number: consents.where.not(phone_number: nil).select(:phone_number))
+        .or(Contact.where(bsuid: consents.where.not(bsuid: nil).select(:bsuid)))
     end
 
     def apply_blocked(scope, condition)

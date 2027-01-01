@@ -97,7 +97,7 @@ module Contacts
     end
 
     def apply_import_attributes(contact, row)
-      reserved = %w[phone phone_number number name first_name last_name firstname lastname tags source list]
+      reserved = %w[phone phone_number number name first_name last_name firstname lastname tags source list username]
       row.headers.each do |header|
         next if header.blank? || reserved.include?(header.to_s.strip.downcase) || UserAttribute.reserved?(header)
 
