@@ -1,5 +1,5 @@
 module Ads
-  # Reads review status and results for one project's ads, in two requests.
+  # Reads review status and results for one project's ads, in batches.
   class StatusSync
     class Failure < StandardError; end
 

@@ -13,7 +13,7 @@ module Ads
       check_publishable!
       previous = claim
       begin
-        activate
+        activate(previous)
       rescue Meta::Client::Error => error
         @connection.note_error!(error)
         settle_failed_publish(previous, error)
@@ -54,7 +54,7 @@ module Ads
       raise Failure, reason if reason
       raise Failure, "This ad belongs to a different ad account from the one connected now." unless @ad.manageable_with?(@connection)
       raise Failure, "The end date has passed. Create a new ad." if @ad.ended?
-      if !@ad.demo? && @ad.phone_number_id != @ad.project.whatsapp_account.phone_number_id
+      unless same_number?(@ad.project)
         raise Failure, "This ad opens a chat with a number this workspace no longer uses. Create a new ad."
       end
       raise Failure, "Check the preview before publishing." if @ad.previewed_at.nil?
@@ -64,6 +64,17 @@ module Ads
       raise Failure, issue if issue
     rescue Connector::Failure => error
       raise Failure, error.message
+    end
+
+    def same_number?(project)
+      @ad.demo? || @ad.phone_number_id == project.whatsapp_account&.phone_number_id
+    end
+
+    # What may have been taken away since the checks that came before the claim.
+    def withdrawn_reason(connection)
+      project = Project.find(@ad.project_id)
+      Access.run_block_reason(project, connection) ||
+        ("The ad account or WhatsApp number changed." unless @ad.manageable_with?(connection) && same_number?(project))
     end
 
     def claim
@@ -76,16 +87,24 @@ module Ads
       end
     end
 
-    def activate
+    def activate(previous)
       client = Ads.client_for(@connection)
       client.set_status(@ad.meta_ad_id, "ACTIVE")
       client.set_status(@ad.meta_adset_id, "ACTIVE")
-      @ad.with_lock do
+      refused = AdsConnection.locked_for(@ad.project) do |connection|
+        @ad.lock!
         raise Failure, "The ad was paused while it was being published." unless @ad.state == "publishing"
 
-        client.set_status(@ad.meta_campaign_id, "ACTIVE")
-        @ad.update!(state: "published", published_at: Time.current, paused_at: nil, effective_status: "PENDING_REVIEW")
+        reason = withdrawn_reason(connection)
+        if reason
+          @ad.update!(state: previous, last_error: "The ad was not published. #{reason}")
+        else
+          client.set_status(@ad.meta_campaign_id, "ACTIVE")
+          @ad.update!(state: "published", published_at: Time.current, paused_at: nil, effective_status: "PENDING_REVIEW")
+        end
+        reason
       end
+      raise Failure, @ad.last_error if refused
     end
 
     # A failed call can still have reached Meta, so stop the campaign before

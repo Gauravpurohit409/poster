@@ -14,8 +14,10 @@ module Accounts
 
       case event
       when "PARTNER_APP_UNINSTALLED", "ACCOUNT_DELETED"
-        pause_ads(account)
-        account.release_meta_connection!
+        AdsConnection.locked_for(account.project) do
+          pause_ads(account)
+          account.release_meta_connection!
+        end
       when "DISABLED_UPDATE"
         apply_ban(account)
       when "ACCOUNT_RESTRICTION", "ACCOUNT_OFFBOARDED"

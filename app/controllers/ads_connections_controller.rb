@@ -46,13 +46,10 @@ class AdsConnectionsController < ApplicationController
   def destroy
     force = params[:force] == "1"
     result = connector.disconnect(force: force)
-    if result.failed.empty?
-      redirect_to ads_connection_path, notice: "Ads disconnected. The saved Meta token was deleted."
-    else
-      flash[:alert] = result.failure_message
-      flash[:ads_manager_url] = result.ads_manager_url
-      redirect_to ads_connection_path(blocked: (1 unless force))
-    end
+    kept = AdsConnection.exists?(project_id: current_project.id)
+    flash[:notice] = "Ads disconnected. The saved Meta token was deleted." unless kept
+    warn_about_unpaused_ads(result)
+    redirect_to ads_connection_path(blocked: (1 if kept))
   end
 
   private

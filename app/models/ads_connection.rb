@@ -43,6 +43,12 @@ class AdsConnection < ApplicationRecord
   end
 
   # The member whose Facebook login this is no longer manages the project.
+  # Publishing's last step and everything that takes the connection away hold
+  # this row lock, so neither can slip between the other's check and write.
+  def self.locked_for(project)
+    transaction { yield lock.find_by(project_id: project.id) }
+  end
+
   def connector_gone?
     connected_by_id.nil? || !project.memberships.where(user_id: connected_by_id, role: Membership::MANAGING_ROLES).exists?
   end

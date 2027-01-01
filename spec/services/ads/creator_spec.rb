@@ -21,6 +21,18 @@ RSpec.describe Ads::Creator do
     ad.reload
   end
 
+  it "leaves the ads connection alone when the WhatsApp token has expired" do
+    ad = build_ad(project)
+    submit(ad)
+    allow_any_instance_of(Meta::Client).to receive(:get)
+      .and_raise(Meta::Client::Error.new("Session has expired", code: 190))
+
+    run(ad)
+
+    expect(ad).to have_attributes(state: "create_failed", last_error: a_string_including("Reconnect WhatsApp"))
+    expect(project.ads_connection.reload.status).to eq("connected")
+  end
+
   it "uploads the image in the request, then creates every object paused" do
     ad = build_ad(project, city_key: "2295420", city_name: "Kolkata", age_min: 22, age_max: 45, gender: "women")
 

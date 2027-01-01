@@ -22,7 +22,7 @@ RSpec.describe Ad do
 
   it "refuses a budget under the account minimum or one that is not an amount" do
     expect(errors_for(daily_budget_input: "50")).to include("Daily budget must be at least INR 90.00, this ad account's minimum")
-    expect(errors_for(daily_budget_input: "lots")).to include("Daily budget must be an amount in INR")
+    expect(errors_for(daily_budget_input: "lots")).to include("Daily budget must be an amount in INR, with a dot for any decimals")
   end
 
   it "requires an end date between tomorrow and ninety days out" do

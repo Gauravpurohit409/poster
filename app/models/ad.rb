@@ -164,7 +164,7 @@ class Ad < ApplicationRecord
 
   def budget_allowed
     return errors.add(:base, "This ad account's currency is not supported") unless Ads::Money.supported?(currency)
-    return errors.add(:daily_budget_input, "must be an amount in #{currency}") unless daily_budget_minor.to_i.positive?
+    return errors.add(:daily_budget_input, "must be an amount in #{currency}, with a dot for any decimals") unless daily_budget_minor.to_i.positive?
 
     minimum = project&.ads_connection&.min_daily_budget.to_i
     return if daily_budget_minor >= minimum

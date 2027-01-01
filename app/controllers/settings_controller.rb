@@ -48,8 +48,12 @@ class SettingsController < ApplicationController
 
   def disconnect
     @account = current_project.whatsapp_account
-    ads = Ads::PauseAll.call(current_project)
-    if Meta::EmbeddedSignup.disconnect(account: @account)
+    ads = nil
+    disconnected = AdsConnection.locked_for(current_project) do
+      ads = Ads::PauseAll.call(current_project)
+      Meta::EmbeddedSignup.disconnect(account: @account)
+    end
+    if disconnected
       paused = ads.paused.any? ? " #{helpers.pluralize(ads.paused.size, "running ad")} paused." : ""
       redirect_to settings_path, notice: "WhatsApp disconnected.#{paused}"
     else

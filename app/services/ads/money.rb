@@ -9,6 +9,10 @@ module Ads
       MOP MXN MYR NGN NIO NOK NZD PEN PHP PKR PLN QAR RON RSD RUB SAR SEK SGD SKK THB TRY UAH USD UYU VEF VES ZAR
     ].freeze
 
+    # Commas are accepted only where they group thousands (1,000 or 1,00,000), so
+    # a decimal comma ("10,50") is refused instead of read as 1050.
+    GROUPED = /\A(\d{1,3}(,\d{3})+|\d{1,2}(,\d{2})*,\d{3})(\.\d{1,2})?\z/
+
     module_function
 
     def supported?(currency)
@@ -25,7 +29,8 @@ module Ads
     # Returns the amount in Meta's minor units, or nil when the text is not an
     # amount this currency can express.
     def to_minor(text, currency)
-      value = text.to_s.strip.delete(",")
+      value = text.to_s.strip
+      value = value.delete(",") if value.match?(GROUPED)
       return unless value.match?(/\A\d{1,12}(\.\d{1,2})?\z/)
 
       minor = BigDecimal(value) * offset(currency)

@@ -16,8 +16,10 @@ module Ads
       connections_for(meta_user_id).each do |connection|
         next connection.drop_pending_signup! if only_pending?(connection, meta_user_id)
 
-        pause(connection)
-        connection.forget_token!
+        AdsConnection.locked_for(connection.project) do
+          pause(connection)
+          connection.forget_token!
+        end
       end
     end
 
@@ -27,17 +29,19 @@ module Ads
       connections_for(meta_user_id).each do |connection|
         next connection.drop_pending_signup! if only_pending?(connection, meta_user_id)
 
-        project = connection.project
-        pause(connection)
-        project.ads.where(demo: false).find_each do |ad|
-          state = case ad.state
-          when "creating" then "create_failed"
-          when "publishing", "published" then ad.pause_error ? ad.state : "paused"
-          else ad.state
+        AdsConnection.locked_for(connection.project) do
+          project = connection.project
+          pause(connection)
+          project.ads.where(demo: false).find_each do |ad|
+            state = case ad.state
+            when "creating" then "create_failed"
+            when "publishing", "published" then ad.pause_error ? ad.state : "paused"
+            else ad.state
+            end
+            ad.update_columns(SCRUBBED.merge(state: state, updated_at: Time.current))
           end
-          ad.update_columns(SCRUBBED.merge(state: state, updated_at: Time.current))
+          connection.destroy!
         end
-        connection.destroy!
       end
     end
 

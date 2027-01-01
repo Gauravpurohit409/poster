@@ -5,6 +5,8 @@ module Ads
   class Creator
     class Failure < StandardError; end
     class Superseded < StandardError; end
+    # Raised for the WhatsApp token, whose errors say nothing about the ads one.
+    class NumberUnavailable < StandardError; end
 
     def initialize(ad)
       @ad = ad
@@ -55,6 +57,8 @@ module Ads
       build(Ads.client_for(connection), attempt)
     rescue Superseded
       nil
+    rescue NumberUnavailable => error
+      fail_with(error.message)
     rescue Meta::Client::Error => error
       connection&.note_error!(error)
       fail_with(error.display_message)
@@ -128,9 +132,11 @@ module Ads
         Meta::Client.new(account).get(account.phone_number_id, params: { fields: "display_phone_number" })["display_phone_number"]
       end
       digits = number.to_s.gsub(/\D/, "")
-      raise Meta::Client::Error, "Meta did not return the WhatsApp number for this workspace" if digits.blank?
+      raise NumberUnavailable, "Meta did not return the WhatsApp number for this workspace" if digits.blank?
 
       digits
+    rescue Meta::Client::Error => error
+      raise NumberUnavailable, "Could not read the WhatsApp number. Reconnect WhatsApp, then resume. #{error.display_message}"
     end
 
     def fail_with(message)

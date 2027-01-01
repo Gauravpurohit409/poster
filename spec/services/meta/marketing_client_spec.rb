@@ -66,4 +66,10 @@ RSpec.describe Meta::MarketingClient do
       feedback: [ "Personal attributes: Ads cannot imply a personal trait.", "Payment method declined" ]
     })
   end
+
+  it "reads statuses in batches Graph accepts" do
+    client.ad_statuses((1..120).map { |number| "a#{number}" })
+
+    expect(api.calls.map { |call| call.params["ids"].split(",").size }).to eq([ 50, 50, 20 ])
+  end
 end

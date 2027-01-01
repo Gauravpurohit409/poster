@@ -90,26 +90,36 @@ module Ads
       page = pending["pages"].find { |row| row["id"] == page_id.to_s }
       raise Failure, "Pick an ad account and a Page from the list." unless ad_account && page
 
-      pause_before_switching!(record, ad_account["id"])
       info = Meta::MarketingClient.new(record.pending_access_token).account_info(ad_account["id"])
-      record.update!(
-        status: "connected",
-        access_token: record.pending_access_token,
-        connected_by_id: pending["connected_by_id"],
-        token_expires_at: pending["token_expires_at"],
-        meta_user_id: pending["meta_user_id"],
-        client_business_id: pending["client_business_id"],
-        ad_account_id: ad_account["id"],
-        page_id: page["id"],
-        page_name: page["name"],
-        instagram_user_id: page["instagram_user_id"],
-        instagram_username: page["instagram_username"],
-        pending_access_token: nil,
-        pending: {},
-        checked_at: Time.current,
-        throttled_until: nil,
-        **info
-      )
+      old_account_id = record.ad_account_id
+      # The refusal is raised outside, so the pause results are not rolled back.
+      switched = AdsConnection.locked_for(project) do
+        next false unless clear_to_switch?(record, ad_account["id"])
+
+        record.update!(
+          status: "connected",
+          access_token: record.pending_access_token,
+          connected_by_id: pending["connected_by_id"],
+          token_expires_at: pending["token_expires_at"],
+          meta_user_id: pending["meta_user_id"],
+          client_business_id: pending["client_business_id"],
+          ad_account_id: ad_account["id"],
+          page_id: page["id"],
+          page_name: page["name"],
+          instagram_user_id: page["instagram_user_id"],
+          instagram_username: page["instagram_username"],
+          pending_access_token: nil,
+          pending: {},
+          checked_at: Time.current,
+          throttled_until: nil,
+          **info
+        )
+        true
+      end
+      unless switched
+        raise Failure, "Poster could not pause the ads running on ad account #{old_account_id}. Pause them in Ads Manager, then switch accounts."
+      end
+
       record
     rescue Meta::Client::Error => error
       raise Failure, "Meta did not connect ads: #{error.display_message}"
@@ -130,8 +140,11 @@ module Ads
     # Removes the saved token. Ads are paused first; when that fails the token is
     # kept unless the client chooses to pause them in Ads Manager instead.
     def disconnect(force: false)
-      result = PauseAll.call(project)
-      connection&.destroy! if result.failed.empty? || force
+      result = AdsConnection.locked_for(project) do
+        PauseAll.call(project).tap do |paused|
+          connection&.destroy! if force || paused.retryable(connection).empty?
+        end
+      end
       project.association(:ads_connection).reset
       result
     end
@@ -161,11 +174,10 @@ module Ads
       connection || project.build_ads_connection
     end
 
-    def pause_before_switching!(record, new_ad_account_id)
-      return if record.ad_account_id.blank? || record.ad_account_id == new_ad_account_id
-      return if PauseAll.call(project).failed.empty?
+    def clear_to_switch?(record, new_ad_account_id)
+      return true if record.ad_account_id.blank? || record.ad_account_id == new_ad_account_id
 
-      raise Failure, "Poster could not pause the ads running on ad account #{record.ad_account_id}. Pause them in Ads Manager, then switch accounts."
+      PauseAll.call(project).retryable(record).empty?
     end
   end
 end

@@ -10,6 +10,8 @@ module Meta
     # The Insights action that counts WhatsApp conversations an ad started.
     CONVERSATION_ACTION = "onsite_conversion.messaging_conversation_started_7d".freeze
     ACCOUNT_FIELDS = "name,account_status,currency,timezone_name,funding_source,min_daily_budget,default_dsa_payor,default_dsa_beneficiary".freeze
+    # Graph refuses a multi-id read with more ids than this.
+    IDS_PER_READ = 50
     PREVIEW_HOSTS = %w[www.facebook.com business.facebook.com].freeze
 
     def initialize(access_token = nil)
@@ -135,9 +137,11 @@ module Meta
       nil
     end
 
-    # { ad id => { effective_status:, feedback: [...] } }, in one request.
+    # { ad id => { effective_status:, feedback: [...] } }
     def ad_statuses(ad_ids)
-      data = get("", ids: ad_ids.join(","), fields: "effective_status,ad_review_feedback,issues_info")
+      data = ad_ids.each_slice(IDS_PER_READ).reduce({}) do |rows, batch|
+        rows.merge(get("", ids: batch.join(","), fields: "effective_status,ad_review_feedback,issues_info"))
+      end
       ad_ids.filter_map do |id|
         row = data[id]
         [ id, { effective_status: row["effective_status"], feedback: feedback_from(row) } ] if row.is_a?(Hash)

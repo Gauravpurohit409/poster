@@ -27,11 +27,13 @@ module Ads
         return PauseAll::Result.new([], [])
       end
 
-      result = PauseAll.call(connection.project)
-      connection.update!(connected_by: nil)
-      # Kept while something is still running, so a manager can retry the pause.
-      connection.forget_token! if result.failed.empty?
-      result
+      AdsConnection.locked_for(connection.project) do
+        result = PauseAll.call(connection.project)
+        connection.update!(connected_by: nil)
+        # Kept while something is still running, so a manager can retry the pause.
+        connection.forget_token! if result.retryable(connection).empty?
+        result
+      end
     rescue StandardError => error
       Rails.logger.error("Ads of project #{connection.project_id} could not be released: #{error.class}: #{error.message}")
       PauseAll::Result.new([], connection.project.ads.may_be_spending.to_a)

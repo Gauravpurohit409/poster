@@ -72,6 +72,44 @@ RSpec.describe Ads::Publisher do
     expect(api.writes).to be_empty
   end
 
+  describe "when the means to publish are taken away mid-publish" do
+    def publish_after(ad)
+      publisher = described_class.new(ad)
+      allow(publisher).to receive(:claim).and_wrap_original do |claim|
+        yield
+        claim.call
+      end
+      expect { publisher.publish }.to raise_error(described_class::Failure, /was not published/)
+      expect(statuses).not_to include([ "c", "ACTIVE" ])
+      expect(ad.reload.state).to eq("ready")
+    end
+
+    it "does not activate after ads were disconnected" do
+      publish_after(create_ad(project)) { Ads::Connector.new(project: Project.find(project.id)).disconnect }
+    end
+
+    it "does not activate after the member who connected ads was removed" do
+      manager = create(:user)
+      membership = project.memberships.create!(user: manager, role: "manager")
+      project.ads_connection.update!(connected_by: manager)
+
+      publish_after(create_ad(project)) { membership.destroy! }
+    end
+
+    it "does not activate after the WhatsApp number changed" do
+      publish_after(create_ad(project)) { project.whatsapp_account.reload.update!(phone_number_id: "333") }
+    end
+  end
+
+  it "does not let an ad on another ad account hold the connection in place" do
+    stranded = create_ad(project, state: "published", ad_account_id: "999")
+
+    result = Ads::Connector.new(project: project).disconnect
+
+    expect(result.failed).to eq([ stranded ])
+    expect(AdsConnection.where(project_id: project.id)).to be_empty
+  end
+
   it "rechecks the ad account before spending" do
     ad = create_ad(project)
     api.respond(:get, "act_555", { name: "Northwind ads", account_status: 2, currency: "INR", timezone_name: "Asia/Kolkata", funding_source: "99" })
