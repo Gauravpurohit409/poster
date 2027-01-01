@@ -1,0 +1,63 @@
+<% content_for :title, "Projects — #{app_name}" %>
+<% content_for :heading, "Your projects" %>
+<% content_for :subheading, "Open a project to continue. Each card shows your role, WhatsApp status, and a few counts." %>
+
+<div class="grid gap-4 sm:grid-cols-2">
+  <% @memberships.each do |membership| %>
+    <% project = membership.project %>
+    <% account = project.whatsapp_account %>
+    <% status_label, status_class = project_whatsapp_status(account) %>
+    <%= button_to switch_project_path(project), method: :post, class: "flex h-full w-full flex-col rounded-xl bg-white p-5 text-left ring-1 ring-[#e2e8e4] transition hover:ring-[#128c4a] sm:p-6", form: { class: "h-full" }, aria: { label: "Open #{project.name}" } do %>
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-xs font-semibold uppercase tracking-wide text-[#128c4a]">Project</p>
+          <h2 class="mt-1 truncate text-lg font-semibold text-[#12352a]"><%= project.name %></h2>
+        </div>
+        <span class="inline-flex items-center rounded-full bg-[#e7f6ee] px-2.5 py-1 text-xs font-medium capitalize text-[#0e733c]"><%= membership.role %></span>
+      </div>
+
+      <dl class="mt-5 grid gap-3 sm:grid-cols-2">
+        <div>
+          <dt class="text-xs font-medium uppercase tracking-wide text-[#6a776f]">WhatsApp</dt>
+          <dd class="mt-1">
+            <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium <%= status_class %>"><%= status_label %></span>
+          </dd>
+        </div>
+        <div>
+          <dt class="text-xs font-medium uppercase tracking-wide text-[#6a776f]">Number</dt>
+          <dd class="mt-1 text-sm text-[#1b2420]"><%= project_whatsapp_number(account) %></dd>
+        </div>
+      </dl>
+
+      <div class="mt-5 grid grid-cols-3 gap-3">
+        <div class="rounded-xl bg-[#f3f6f4] px-3 py-3">
+          <p class="text-xs font-medium uppercase tracking-wide text-[#6a776f]">Contacts</p>
+          <p class="mt-1 text-xl font-semibold text-[#12352a]"><%= @contact_counts[project.id].to_i %></p>
+        </div>
+        <div class="rounded-xl bg-[#f3f6f4] px-3 py-3">
+          <p class="text-xs font-medium uppercase tracking-wide text-[#6a776f]">Campaigns</p>
+          <p class="mt-1 text-xl font-semibold text-[#12352a]"><%= @campaign_counts[project.id].to_i %></p>
+        </div>
+        <div class="rounded-xl bg-[#f3f6f4] px-3 py-3">
+          <p class="text-xs font-medium uppercase tracking-wide text-[#6a776f]">Replies</p>
+          <p class="mt-1 text-xl font-semibold text-[#12352a]"><%= @reply_counts[project.id].to_i %></p>
+        </div>
+      </div>
+
+      <p class="mt-5 text-sm font-semibold text-[#128c4a]">Open project</p>
+    <% end %>
+  <% end %>
+
+  <div class="rounded-xl border border-dashed border-[#d7e0db] bg-white p-5 sm:p-6">
+    <p class="text-xs font-semibold uppercase tracking-wide text-[#128c4a]">New project</p>
+    <h2 class="mt-1 text-lg font-semibold text-[#12352a]">Add a project</h2>
+    <p class="mt-2 text-sm leading-relaxed text-[#5c6b63]">Start another WhatsApp workspace. It begins in demo mode, with its own contacts, templates, and campaigns.</p>
+    <%= form_with url: projects_path, class: "mt-4 space-y-3" do %>
+      <label class="<%= label_class %>">
+        Project name
+        <input type="text" name="name" maxlength="120" required placeholder="New workspace" class="<%= field_class %>">
+      </label>
+      <button type="submit" class="<%= btn_primary %>">Add project</button>
+    <% end %>
+  </div>
+</div>
