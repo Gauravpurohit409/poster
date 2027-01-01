@@ -14,6 +14,11 @@ class Project < ApplicationRecord
   has_many :marketing_suppressions, dependent: :destroy
   has_many :contact_attribute_definitions, dependent: :destroy
   has_many :outbound_messages, dependent: :destroy
+  has_one :ads_connection, dependent: :destroy
+  has_many :ads, dependent: :destroy
+
+  # Runs before the ads connection and its token are destroyed.
+  before_destroy :pause_ads_before_removal, prepend: true
 
   validates :name, presence: true, length: { maximum: 120 }
 
@@ -86,5 +91,15 @@ class Project < ApplicationRecord
     Meta::EmbeddedSignup.disconnect(account)
   rescue StandardError => error
     Rails.logger.warn("Meta disconnect skipped during project deletion: #{error.class}")
+  end
+
+  private
+
+  def pause_ads_before_removal
+    Ads::PauseAll.call(self).failed.each do |ad|
+      Rails.logger.error("Ad #{ad.id} could not be paused before project #{id} was removed. Campaign #{ad.meta_campaign_id} may still be spending.")
+    end
+  rescue StandardError => error
+    Rails.logger.error("Ads could not be paused before project #{id} was removed: #{error.class}")
   end
 end

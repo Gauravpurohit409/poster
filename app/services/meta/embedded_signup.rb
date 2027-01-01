@@ -37,6 +37,7 @@ module Meta
       return false unless register(phone_number_id, token, pin)
 
       details = fetch_details(waba_id, phone_number_id, token)
+      release_demo_claims(waba_id, phone_number_id)
       @account.update!(
         demo_mode: false,
         access_token: token,
@@ -97,12 +98,19 @@ module Meta
     end
 
     def available?(waba_id, phone_number_id)
-      taken = WhatsappAccount.where.not(id: @account.id)
+      # Demo rows prove nothing about who owns a number, so they never block it.
+      taken = WhatsappAccount.where.not(id: @account.id).where(demo_mode: false)
       if taken.exists?(waba_id: waba_id) || taken.exists?(phone_number_id: phone_number_id)
         @account.errors.add(:base, "That WhatsApp account is already connected to another desk")
         return false
       end
       true
+    end
+
+    def release_demo_claims(waba_id, phone_number_id)
+      demo = WhatsappAccount.where.not(id: @account.id).where(demo_mode: true)
+      demo.where(waba_id: waba_id).update_all(waba_id: nil, updated_at: Time.current)
+      demo.where(phone_number_id: phone_number_id).update_all(phone_number_id: nil, updated_at: Time.current)
     end
 
     def exchange(code)

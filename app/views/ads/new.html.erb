@@ -1,0 +1,121 @@
+<% content_for :title, "New ad — #{app_name}" %>
+<% content_for :heading, "Create an ad" %>
+<% content_for :subheading, "Nothing spends until you check the preview and publish." %>
+<% content_for :actions do %>
+  <%= link_to "Back to ads", ads_path, class: btn_secondary %>
+<% end %>
+
+<%= render "shared/errors", record: @ad %>
+
+<% card = "rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6" %>
+<% hint = "mt-1 text-xs text-[#6a776f]" %>
+<%= form_with model: @ad, url: ads_path, method: :post, multipart: true, class: "max-w-2xl space-y-5" do |form| %>
+  <div class="<%= card %> space-y-4">
+    <h2 class="font-medium">Ad</h2>
+    <div>
+      <%= form.label :name, "Ad name", class: label_class %>
+      <%= form.text_field :name, class: field_class, maxlength: 80, required: true, placeholder: "Festive offer" %>
+      <p class="<%= hint %>">Only you see this. It is also the campaign name in Ads Manager.</p>
+    </div>
+    <div>
+      <%= form.label :image, "Image", class: label_class %>
+      <%= form.file_field :image, class: field_class, accept: MediaRules.accept_attribute("IMAGE"), required: true %>
+      <p class="<%= hint %>">PNG or JPEG, 5MB or smaller. A square image works in both feeds.</p>
+    </div>
+    <div>
+      <%= form.label :headline, class: label_class %>
+      <%= form.text_field :headline, class: field_class, maxlength: 40, required: true %>
+    </div>
+    <div>
+      <%= form.label :primary_text, class: label_class %>
+      <%= form.text_area :primary_text, class: field_class, rows: 3, maxlength: 500, required: true %>
+    </div>
+  </div>
+
+  <div class="<%= card %> space-y-4">
+    <h2 class="font-medium">Who sees it</h2>
+    <div>
+      <%= form.label :special_ad_category, "Special ad category", class: label_class %>
+      <%= form.select :special_ad_category, Ads::TargetingRules::CATEGORIES.map(&:reverse), {}, class: field_class %>
+      <p class="<%= hint %>">Meta requires you to say when an ad is about housing, jobs or financial products. Those ads run for all ages and genders, with a city radius of at least <%= Ads::TargetingRules::SPECIAL_CATEGORY_MIN_RADIUS_KM %> km.</p>
+    </div>
+    <div>
+      <%= form.label :country, class: label_class %>
+      <%= form.select :country, Ads::TargetingRules.country_options, {}, class: field_class, data: { city_search_country: true } %>
+    </div>
+    <div data-controller="city-search" data-city-search-url-value="<%= cities_ads_path %>" class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_140px]">
+      <div class="relative">
+        <%= form.label :city_name, "City (optional)", class: label_class %>
+        <%= form.text_field :city_name, class: field_class, autocomplete: "off", placeholder: "Leave empty for the whole country",
+              data: { city_search_target: "name", action: "input->city-search#search" } %>
+        <%= form.hidden_field :city_key, data: { city_search_target: "key" } %>
+        <ul class="absolute inset-x-0 z-10 mt-1 hidden max-h-56 overflow-auto rounded-lg bg-white py-1 text-sm shadow-lg ring-1 ring-[#d7e0db]" data-city-search-target="list"></ul>
+        <p class="<%= hint %>" data-city-search-target="note">Type, then pick a city from the list.</p>
+      </div>
+      <div>
+        <%= form.label :radius_km, "Radius (km)", class: label_class %>
+        <%= form.number_field :radius_km, class: field_class, min: Ads::TargetingRules::RADIUS_KM.min, max: Ads::TargetingRules::RADIUS_KM.max %>
+      </div>
+    </div>
+    <div class="grid gap-4 sm:grid-cols-3">
+      <div>
+        <%= form.label :age_min, "Youngest age", class: label_class %>
+        <%= form.number_field :age_min, class: field_class, min: 18, max: 65 %>
+      </div>
+      <div>
+        <%= form.label :age_max, "Oldest age (65 means 65+)", class: label_class %>
+        <%= form.number_field :age_max, class: field_class, min: 18, max: 65 %>
+      </div>
+      <div>
+        <%= form.label :gender, class: label_class %>
+        <%= form.select :gender, Ads::TargetingRules::GENDERS.map(&:reverse), {}, class: field_class %>
+      </div>
+    </div>
+    <details class="rounded-lg bg-[#f3f6f4] px-4 py-3 text-sm" <%= "open" if @ad.errors[:dsa_payor].any? || @ad.errors[:dsa_beneficiary].any? %>>
+      <summary class="cursor-pointer font-medium">Ads shown in the EU: payer and beneficiary</summary>
+      <p class="<%= hint %>">Required by EU law for EU countries. Meta shows both names with the ad.</p>
+      <div class="mt-3 grid gap-4 sm:grid-cols-2">
+        <div>
+          <%= form.label :dsa_beneficiary, "Who the ad is for", class: label_class %>
+          <%= form.text_field :dsa_beneficiary, class: field_class, maxlength: 512 %>
+        </div>
+        <div>
+          <%= form.label :dsa_payor, "Who pays for it", class: label_class %>
+          <%= form.text_field :dsa_payor, class: field_class, maxlength: 512 %>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <div class="<%= card %> space-y-4">
+    <h2 class="font-medium">Budget and end date</h2>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <%= form.label :daily_budget_input, "Daily budget (#{@ad.currency})", class: label_class %>
+        <%= form.text_field :daily_budget_input, class: field_class, inputmode: "decimal", required: true %>
+        <% if @connection.min_daily_budget.to_i.positive? && Ads::Money.supported?(@ad.currency) %>
+          <p class="<%= hint %>">At least <%= Ads::Money.format_minor(@connection.min_daily_budget, @ad.currency) %>.</p>
+        <% end %>
+      </div>
+      <div>
+        <%= form.label :end_date, class: label_class %>
+        <%= form.date_field :end_date, class: field_class, required: true %>
+        <p class="<%= hint %>">The ad stops at the end of this day, <%= @ad.timezone_name %> time.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="<%= card %> space-y-4">
+    <h2 class="font-medium">The WhatsApp chat</h2>
+    <div>
+      <%= form.label :greeting, "Greeting the person sees", class: label_class %>
+      <%= form.text_field :greeting, class: field_class, maxlength: 300, required: true %>
+    </div>
+    <div>
+      <%= form.label :prefilled_message, "Message ready for them to send", class: label_class %>
+      <%= form.text_field :prefilled_message, class: field_class, maxlength: 140, required: true %>
+    </div>
+  </div>
+
+  <%= form.submit "Save and preview", class: btn_primary, data: { turbo_submits_with: "Saving…" } %>
+<% end %>

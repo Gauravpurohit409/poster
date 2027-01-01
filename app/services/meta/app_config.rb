@@ -41,6 +41,16 @@ module Meta
           ENV["META_APP_SECRET"].to_s.strip.present?
       end
 
+      # A second Facebook Login for Business configuration, used only to connect
+      # ads. Real ads stay unavailable until it is set.
+      def ads_configuration_id
+        numeric_setting("META_ADS_CONFIG_ID")
+      end
+
+      def ads_ready?
+        app_id.present? && ads_configuration_id.present? && ENV["META_APP_SECRET"].to_s.strip.present?
+      end
+
       private
 
       def numeric_setting(key)

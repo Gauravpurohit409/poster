@@ -5,6 +5,9 @@
       <% messages.each do |message| %>
         <div class="rounded-lg px-4 py-3 text-sm leading-relaxed <%= message == alert ? "bg-[#fff5f2] text-[#7a2a22] ring-1 ring-[#f0c9c2]" : "bg-[#e7f6ee] text-[#0e733c] ring-1 ring-[#c9ead6]" %>">
           <%= message %>
+          <% if message == alert && flash[:ads_manager_url].present? %>
+            <%= link_to "Open Ads Manager", flash[:ads_manager_url], class: "font-semibold underline", target: "_blank", rel: "noopener" %>
+          <% end %>
         </div>
       <% end %>
     </div>

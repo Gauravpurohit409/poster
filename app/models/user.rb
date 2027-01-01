@@ -1,4 +1,7 @@
 class User < ApplicationRecord
+  # Seeded with a published password, so anyone can be this user.
+  PUBLIC_DEMO_EMAIL = "demo@marquee.test".freeze
+
   devise :database_authenticatable, :registerable,
          :recoverable, :rememberable, :validatable,
          :confirmable, :lockable
@@ -77,6 +80,9 @@ class User < ApplicationRecord
 
   def reassign_sender_and_invites
     OutboundMessage.where(user_id: id).update_all(user_id: nil)
+    Ad.where(user_id: id).update_all(user_id: nil)
+    AdsConnection.where(connected_by_id: id).update_all(connected_by_id: nil)
+    AdsConnection.where(terms_accepted_by_id: id).update_all(terms_accepted_by_id: nil)
     ProjectInvite.where(invited_by_id: id).find_each do |invite|
       successor_id = invite.project.owners.where.not(user_id: id).order(:id).pick(:user_id)
       if successor_id

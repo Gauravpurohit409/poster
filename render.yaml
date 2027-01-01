@@ -71,6 +71,9 @@ services:
         generateValue: true
       - key: META_GRAPH_VERSION
         value: v26.0
+      # Connects ads. Set it only after Meta approves the ads permissions.
+      - key: META_ADS_CONFIG_ID
+        sync: false
       - key: SUPPORT_EMAIL
         value: mrigank.nehra@novacapitaaldxb.com
       - key: SMTP_ADDRESS

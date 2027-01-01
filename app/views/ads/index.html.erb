@@ -1,0 +1,80 @@
+<% content_for :title, "Ads — #{app_name}" %>
+<% content_for :heading, "Click-to-WhatsApp ads" %>
+<% content_for :subheading, "Facebook and Instagram ads that open a WhatsApp chat with you. Meta bills your ad account; #{app_name} adds no fee." %>
+<% content_for :actions do %>
+  <%= link_to "Ad account", ads_connection_path, class: btn_secondary %>
+  <% if @connection&.connected? %>
+    <%= link_to "Create ad", new_ad_path, class: btn_primary %>
+  <% end %>
+<% end %>
+
+<% if @connection&.connected? %>
+  <% if @connection.needs_reconnect? %>
+    <div class="mb-5 rounded-lg bg-[#fff5f2] px-4 py-3 text-sm text-[#7a2a22] ring-1 ring-[#f0c9c2]">
+      Meta no longer accepts the saved access, so ads cannot be paused or updated from here.
+      <%= link_to "Reconnect", ads_connection_path, class: "font-semibold underline" %>. To stop an ad right now, use
+      <%= link_to "Ads Manager", @connection.ads_manager_url, class: "font-semibold underline", target: "_blank", rel: "noopener" %>.
+    </div>
+  <% elsif @connection.readiness_issues.any? %>
+    <div class="mb-5 rounded-lg bg-[#fff4d8] px-4 py-3 text-sm text-[#6b4608]">
+      <%= @connection.readiness_issues.first %> <%= link_to "Ad account", ads_connection_path, class: "font-semibold underline" %>
+    </div>
+  <% elsif @connection.token_expiring_soon? %>
+    <div class="mb-5 rounded-lg bg-[#fff4d8] px-4 py-3 text-sm text-[#6b4608]">
+      Access to the ad account expires on <%= stamp(@connection.token_expires_at) %>. <%= link_to "Reconnect", ads_connection_path, class: "font-semibold underline" %>
+    </div>
+  <% end %>
+  <% if @connection.demo? %>
+    <p class="mb-5 text-sm text-[#8a5a10]">Demo ad account. Reviews and results are made up and nothing is sent to Meta.</p>
+  <% end %>
+<% end %>
+
+<% @ads.select(&:pause_error).each do |ad| %>
+  <div class="mb-3 rounded-lg bg-[#fff5f2] px-4 py-3 text-sm text-[#7a2a22] ring-1 ring-[#f0c9c2]">
+    <strong>“<%= ad.name %>” could not be paused and may still be spending.</strong>
+    <%= link_to "Pause it in Ads Manager", ad.ads_manager_url, class: "font-semibold underline", target: "_blank", rel: "noopener" %>.
+  </div>
+<% end %>
+
+<% if @ads.any? %>
+  <div class="overflow-x-auto rounded-xl bg-white ring-1 ring-[#e2e8e4]">
+    <table class="min-w-full text-left text-sm">
+      <thead class="text-xs uppercase tracking-wide text-[#6a776f]">
+        <tr>
+          <th class="px-4 py-3 font-medium">Ad</th>
+          <th class="px-4 py-3 font-medium">Status</th>
+          <th class="px-4 py-3 font-medium">Daily budget</th>
+          <th class="px-4 py-3 font-medium">Ends</th>
+          <th class="px-4 py-3 font-medium">Conversations</th>
+          <th class="px-4 py-3 font-medium">Spent</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @ads.each do |ad| %>
+          <tr class="relative border-t border-[#eef2f0] hover:bg-[#f7faf8]">
+            <td class="px-4 py-4 font-medium">
+              <%= link_to ad.name, ad_path(ad), class: "after:absolute after:inset-0" %>
+              <span class="block text-xs font-normal text-[#6a776f]"><%= ad.location_label %></span>
+            </td>
+            <td class="px-4 py-4"><%= ad_status_pill(ad) %></td>
+            <td class="px-4 py-4 text-[#5c6b63]"><%= Ads::Money.format(ad.daily_budget, ad.currency) %></td>
+            <td class="px-4 py-4 text-[#5c6b63]"><%= ad.end_date.strftime("%-d %b %Y") %></td>
+            <td class="px-4 py-4 text-[#5c6b63]"><%= number_with_delimiter(ad.conversations) %></td>
+            <td class="px-4 py-4 text-[#5c6b63]"><%= Ads::Money.format(ad.spend, ad.currency) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% else %>
+  <div class="rounded-xl bg-white px-6 py-12 text-center ring-1 ring-[#e2e8e4]">
+    <h2 class="text-xl font-semibold">No ads yet</h2>
+    <% if @connection&.connected? %>
+      <p class="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#5c6b63]">Create an ad, check its preview, then publish it. People who tap it start a WhatsApp chat with you.</p>
+      <%= link_to "Create ad", new_ad_path, class: "#{btn_primary} mt-6" %>
+    <% else %>
+      <p class="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#5c6b63]">Connect an ad account and a Facebook Page to start.</p>
+      <%= link_to "Connect ads", ads_connection_path, class: "#{btn_primary} mt-6" %>
+    <% end %>
+  </div>
+<% end %>

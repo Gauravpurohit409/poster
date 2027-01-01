@@ -24,6 +24,15 @@ class Rack::Attack
     req.ip if req.post? && req.path == "/settings/embedded_signup"
   end
 
+  # Each of these calls Meta's Marketing API, which has a small rate limit.
+  throttle("ads/ip", limit: 30, period: 1.minute) do |req|
+    req.ip if !req.get? && req.path.match?(%r{\A/ads(/|\z)})
+  end
+
+  throttle("ads_cities/ip", limit: 60, period: 1.minute) do |req|
+    req.ip if req.path == "/ads/cities"
+  end
+
   self.throttled_responder = lambda do |request|
     retry_after = (request.env["rack.attack.match_data"] || {})[:period]
     [ 429, { "Content-Type" => "text/plain", "Retry-After" => retry_after.to_s }, [ "Too many requests. Try again later.\n" ] ]

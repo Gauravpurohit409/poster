@@ -1,0 +1,11 @@
+<label class="flex items-start gap-3 text-sm leading-relaxed text-[#3d4a44]">
+  <%= check_box_tag :accept_terms, "1", false, required: true, class: "mt-1", data: { ads_signup_target: "terms" } %>
+  <span>
+    I accept Meta's
+    <%= link_to "Self-Serve Ad Terms", Ads::Links::SELF_SERVE_AD_TERMS, class: "font-medium text-[#0e733c] underline", target: "_blank", rel: "noopener" %>,
+    <%= link_to "Commercial Terms", Ads::Links::COMMERCIAL_TERMS, class: "font-medium text-[#0e733c] underline", target: "_blank", rel: "noopener" %>
+    and
+    <%= link_to "Advertising Standards", Ads::Links::ADVERTISING_STANDARDS, class: "font-medium text-[#0e733c] underline", target: "_blank", rel: "noopener" %>,
+    and the <%= link_to "#{app_name} terms", terms_path, class: "font-medium text-[#0e733c] underline", target: "_blank" %>.
+  </span>
+</label>

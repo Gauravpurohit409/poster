@@ -28,11 +28,7 @@
           <h2 class="font-medium">Demo workspace details</h2>
           <p class="mt-1 text-sm text-[#6a776f]">Optional while demo mode is on. These values stay inside <%= app_name %> and are not sent to Meta.</p>
           <div class="mt-4 space-y-4">
-            <%= form.label :waba_id, "WhatsApp Business account ID", class: label_class %>
-            <%= form.text_field :waba_id, class: field_class, autocomplete: "off" %>
-            <%= form.label :phone_number_id, "Phone number ID", class: "#{label_class} mt-3" %>
-            <%= form.text_field :phone_number_id, class: field_class, autocomplete: "off" %>
-            <%= form.label :display_phone, "Number customers see", class: "#{label_class} mt-3" %>
+            <%= form.label :display_phone, "Number customers see", class: label_class %>
             <%= form.text_field :display_phone, class: field_class, placeholder: "+91 33 4000 2210" %>
             <%= form.label :access_token, "System user token", class: "#{label_class} mt-3" %>
             <%= form.password_field :access_token, class: field_class, autocomplete: "new-password", placeholder: @account.access_token.present? ? "Saved — leave blank to keep it" : "Paste the token" %>

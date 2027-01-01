@@ -1,0 +1,19 @@
+<% image = ad.image.attached? ? rails_storage_proxy_path(ad.image) : nil %>
+<% [ [ "Facebook feed", connection.page_name ], [ "Instagram feed", connection.instagram_username ] ].each do |label, author| %>
+  <% next if author.blank? %>
+  <figure class="overflow-hidden rounded-xl bg-white ring-1 ring-[#e2e8e4]">
+    <figcaption class="border-b border-[#eef2f0] px-4 py-2 text-xs font-medium text-[#6a776f]"><%= label %> · demo preview drawn by <%= app_name %></figcaption>
+    <div class="px-4 py-3">
+      <p class="text-sm font-semibold"><%= author %></p>
+      <p class="text-xs text-[#6a776f]">Sponsored</p>
+      <p class="mt-2 whitespace-pre-line break-words text-sm"><%= ad.primary_text %></p>
+    </div>
+    <% if image %>
+      <%= image_tag image, alt: "Ad image", class: "aspect-square w-full object-cover" %>
+    <% end %>
+    <div class="flex items-center justify-between gap-3 bg-[#f3f6f4] px-4 py-3">
+      <p class="min-w-0 break-words text-sm font-semibold"><%= ad.headline %></p>
+      <span class="shrink-0 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold ring-1 ring-[#d7e0db]">Send WhatsApp message</span>
+    </div>
+  </figure>
+<% end %>

@@ -70,4 +70,11 @@ class ApplicationController < ActionController::Base
   def refuse_role
     redirect_to(agent? ? inbox_path : dashboard_path, alert: "You do not have access to that page on this project.")
   end
+
+  def warn_about_unpaused_ads(result)
+    return if result.failed.empty?
+
+    flash[:alert] = [ flash[:alert], result.failure_message ].compact_blank.join(" ")
+    flash[:ads_manager_url] = result.ads_manager_url
+  end
 end
