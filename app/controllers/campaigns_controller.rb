@@ -1,24 +1,25 @@
 require "csv"
 
 class CampaignsController < ApplicationController
+  before_action :require_manager!
   before_action :set_campaign, only: %i[show edit update launch cancel destroy export invalid_numbers]
   before_action :load_wizard_collections, only: %i[new create edit update audience_preview download_invalid]
 
   def index
-    @list = Campaigns::ListQuery.new(current_user, params).call
+    @list = Campaigns::ListQuery.new(current_user, params, project: current_project).call
     @campaigns = @list.campaigns
   end
 
   def new
     @template = selected_template
-    @campaign = current_user.campaigns.new(name: default_campaign_name, audience_source: "paste", template: @template)
-    @directory = Campaigns::AudienceDirectory.new(current_user)
+    @campaign = current_project.campaigns.new(name: default_campaign_name, audience_source: "paste", template: @template)
+    @directory = Campaigns::AudienceDirectory.new(current_user, project: current_project)
     apply_broadcast_prefill
     prepare_wizard
   end
 
   def create
-    @campaign = current_user.campaigns.new
+    @campaign = current_project.campaigns.new
     persist_wizard
   end
 
@@ -29,7 +30,7 @@ class CampaignsController < ApplicationController
     end
 
     @template = selected_template || @campaign.template
-    @directory = Campaigns::AudienceDirectory.new(current_user)
+    @directory = Campaigns::AudienceDirectory.new(current_user, project: current_project)
     prepare_wizard
     render :new
   end
@@ -70,7 +71,7 @@ class CampaignsController < ApplicationController
   end
 
   def sample
-    template = current_user.templates.approved.find(params[:template_id])
+    template = current_project.templates.approved.find(params[:template_id])
     headers = [ "phone" ] + template.required_parameter_keys
     csv = CSV.generate do |out|
       out << headers
@@ -147,7 +148,7 @@ class CampaignsController < ApplicationController
   private
 
   def persist_wizard
-    wizard = Campaigns::Wizard.new(user: current_user, campaign: @campaign, params: params)
+    wizard = Campaigns::Wizard.new(user: current_user, project: current_project, campaign: @campaign, params: params)
     launch = params[:intent].to_s == "launch"
     if wizard.save(launch: launch)
       @campaign.reload
@@ -165,13 +166,13 @@ class CampaignsController < ApplicationController
       end
     else
       @template = @campaign.template || selected_template || @approved_templates.first
-      @directory = Campaigns::AudienceDirectory.new(current_user)
+      @directory = Campaigns::AudienceDirectory.new(current_user, project: current_project)
       prepare_wizard
       render :new, status: :unprocessable_entity
     end
   rescue ActiveRecord::RecordInvalid
     @template = @campaign.template || selected_template || @approved_templates.first
-    @directory = Campaigns::AudienceDirectory.new(current_user)
+    @directory = Campaigns::AudienceDirectory.new(current_user, project: current_project)
     prepare_wizard
     render :new, status: :unprocessable_entity
   end
@@ -220,6 +221,7 @@ class CampaignsController < ApplicationController
     config = @campaign&.audience_config.to_h
     Campaigns::AudienceBuilder.call(
       user: current_user,
+      project: current_project,
       source: params[:audience_source].presence || @audience_source || @campaign&.audience_source || "paste",
       text: params[:audience_text].presence || @audience_text || config["audience_text"] || saved_audience_text,
       file: params[:audience_file],
@@ -250,7 +252,7 @@ class CampaignsController < ApplicationController
   end
 
   def load_wizard_collections
-    @approved_templates = current_user.templates.approved.order(:name)
+    @approved_templates = current_project.templates.approved.order(:name)
   end
 
   def selected_template
@@ -260,7 +262,7 @@ class CampaignsController < ApplicationController
   end
 
   def template_send_counts
-    Campaign.where(user_id: current_user.id, template_id: @approved_templates.map(&:id)).group(:template_id).sum(:sent_count)
+    Campaign.where(project_id: current_project.id, template_id: @approved_templates.map(&:id)).group(:template_id).sum(:sent_count)
   end
 
   def apply_variant_template
@@ -269,7 +271,7 @@ class CampaignsController < ApplicationController
       return
     end
 
-    chosen = current_user.templates.approved.find_by(id: params[:variant_template_id])
+    chosen = current_project.templates.approved.find_by(id: params[:variant_template_id])
     if chosen.nil?
       @campaign.errors.add(:base, "Choose an approved template for version B")
       load_campaign_results
@@ -285,7 +287,7 @@ class CampaignsController < ApplicationController
   end
 
   def set_campaign
-    @campaign = current_user.campaigns.includes(:template, :variant_template).find(params[:id])
+    @campaign = current_project.campaigns.includes(:template, :variant_template).find(params[:id])
   end
 
   def load_campaign_results

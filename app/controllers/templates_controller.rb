@@ -1,10 +1,11 @@
 class TemplatesController < ApplicationController
+  before_action :require_manager!
   before_action :set_template, only: %i[show edit update submit duplicate destroy]
 
   def index
     @status = params[:status].presence_in(Template::STATUSES)
     @category = params[:category].presence_in(Template::CATEGORIES)
-    scope = current_user.templates.order(updated_at: :desc)
+    scope = current_project.templates.order(updated_at: :desc)
     scope = scope.where(status: @status) if @status
     scope = scope.where(category: @category) if @category
     if params[:q].present?
@@ -12,14 +13,14 @@ class TemplatesController < ApplicationController
       scope = scope.where("name ILIKE :q OR body ILIKE :q", q: query)
     end
     @templates = scope
-    @counts = current_user.templates.group(:status).count
+    @counts = current_project.templates.group(:status).count
   end
 
   def show
   end
 
   def new
-    @template = current_user.templates.new(language: "en_US", category: "UTILITY", template_type: "TEXT", buttons: [])
+    @template = current_project.templates.new(language: "en_US", category: "UTILITY", template_type: "TEXT", buttons: [])
   end
 
   def edit
@@ -29,7 +30,7 @@ class TemplatesController < ApplicationController
   end
 
   def create
-    @template = current_user.templates.new(template_attributes)
+    @template = current_project.templates.new(template_attributes)
     if @template.save
       redirect_to @template, notice: "Draft saved. Submit it when the samples look right."
     else
@@ -52,7 +53,7 @@ class TemplatesController < ApplicationController
 
   def submit
     if Templates::Submitter.call(@template)
-      notice = if current_user.whatsapp_account.demo_mode?
+      notice = if current_project.whatsapp_account.demo_mode?
         "Submitted. The template is pending and the demo review finishes in a few seconds."
       else
         "Submitted to Meta. The template is pending and review usually finishes within a day."
@@ -86,7 +87,7 @@ class TemplatesController < ApplicationController
       return
     end
 
-    Meta::Client.new(current_user.whatsapp_account).delete_template(@template) if @template.meta_template_id.present?
+    Meta::Client.new(current_project.whatsapp_account).delete_template(@template) if @template.meta_template_id.present?
     @template.destroy!
     redirect_to templates_path, notice: "Template deleted."
   rescue Meta::Client::Error => error
@@ -96,7 +97,7 @@ class TemplatesController < ApplicationController
   private
 
   def set_template
-    @template = current_user.templates.find(params[:id])
+    @template = current_project.templates.find(params[:id])
   end
 
   def template_attributes
@@ -141,7 +142,7 @@ class TemplatesController < ApplicationController
     base = template.name.sub(/_copy\d*\z/, "")
     candidate = "#{base}_copy"
     suffix = 2
-    while current_user.templates.exists?(name: candidate, language: template.language)
+    while current_project.templates.exists?(name: candidate, language: template.language)
       candidate = "#{base}_copy#{suffix}"
       suffix += 1
     end

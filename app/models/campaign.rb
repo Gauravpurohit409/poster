@@ -13,7 +13,7 @@ class Campaign < ApplicationRecord
 
   attr_accessor :allow_incomplete_draft
 
-  belongs_to :user
+  include ProjectScoped
   belongs_to :template
   belongs_to :variant_template, class_name: "Template", optional: true
   has_many :recipients, class_name: "CampaignRecipient", dependent: :destroy
@@ -123,12 +123,16 @@ class Campaign < ApplicationRecord
     Rails.logger.warn("Campaign broadcast skipped: #{error.class}: #{error.message}")
   end
 
+  def whatsapp_account
+    project&.whatsapp_account
+  end
+
   private
 
   def variant_template_matches
     return if variant_template.blank?
 
-    errors.add(:variant_template, "must be one of your templates") if user_id.present? && variant_template.user_id != user_id
+    errors.add(:variant_template, "must be one of your templates") if project_id.present? && variant_template.project_id != project_id
     errors.add(:variant_template, "must be a different template") if variant_template_id == template_id
     return if template.blank?
 
@@ -142,8 +146,8 @@ class Campaign < ApplicationRecord
   end
 
   def template_belongs_to_user
-    return if template.blank? || user_id.blank?
-    return if template.user_id == user_id
+    return if template.blank? || project_id.blank?
+    return if template.project_id == project_id
 
     errors.add(:template, "must be one of your templates")
   end

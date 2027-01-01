@@ -1,0 +1,8 @@
+<% content_for :title, "Join project — #{app_name}" %>
+<% content_for :heading, "Join #{@invite.project.name}" %>
+<% content_for :subheading, "This invite adds you as #{@invite.role}." %>
+
+<div class="max-w-xl rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4]">
+  <p class="text-sm text-[#3d4a44]">Signed in as <%= current_user.email %>.</p>
+  <%= button_to "Accept invite", invite_path(@invite.token), method: :post, class: "#{btn_primary} mt-4" %>
+</div>

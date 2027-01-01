@@ -1,6 +1,8 @@
 class WhatsappAccount < ApplicationRecord
-  belongs_to :user
+  include ProjectScoped
+
   has_many :inbound_messages, dependent: :destroy
+  has_many :outbound_messages, dependent: :destroy
   has_one :whatsapp_profile, dependent: :destroy
 
   encrypts :access_token
@@ -9,6 +11,7 @@ class WhatsappAccount < ApplicationRecord
   before_validation :ensure_verify_token, :nilify_blank_ids
 
   validates :verify_token, presence: true
+  validates :project_id, uniqueness: true
   validates :waba_id, uniqueness: { allow_nil: true, message: "is already connected to another desk" }
   validates :phone_number_id, uniqueness: { allow_nil: true, message: "is already connected to another desk" }
   validate :live_mode_has_credentials

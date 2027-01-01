@@ -30,9 +30,10 @@ module Campaigns
       keyword_init: true
     )
 
-    def initialize(user, params)
+    def initialize(user, params = nil, project: nil, **filters)
       @user = user
-      @params = params
+      @project = Project.resolve_scope(user: user, project: project)
+      @params = params.presence || filters
     end
 
     def call
@@ -58,7 +59,7 @@ module Campaigns
         direction: direction,
         status_counts: status_counts,
         kpi: kpi,
-        workspace_has_campaigns: @user.campaigns.exists?,
+        workspace_has_campaigns: @project.campaigns.exists?,
         filters_applied: filters_applied?
       )
     end
@@ -66,7 +67,7 @@ module Campaigns
     private
 
     def base_scope
-      @user.campaigns
+      @project.campaigns
     end
 
     def apply_filters(scope)
@@ -123,19 +124,19 @@ module Campaigns
     end
 
     def reply_join_sql
-      user_id = Integer(@user.id)
+      project_id = Integer(@project.id)
       <<~SQL.squish
         LEFT JOIN (
           SELECT campaign_recipients.campaign_id,
                  COUNT(DISTINCT campaign_recipients.id) AS replies_count
           FROM campaign_recipients
           INNER JOIN campaigns ON campaigns.id = campaign_recipients.campaign_id
-          INNER JOIN whatsapp_accounts ON whatsapp_accounts.user_id = campaigns.user_id
+          INNER JOIN whatsapp_accounts ON whatsapp_accounts.project_id = campaigns.project_id
           INNER JOIN inbound_messages
             ON inbound_messages.whatsapp_account_id = whatsapp_accounts.id
            AND inbound_messages.from_number = campaign_recipients.phone_number
            AND inbound_messages.received_at >= COALESCE(campaigns.started_at, campaigns.created_at)
-          WHERE campaigns.user_id = #{user_id}
+          WHERE campaigns.project_id = #{project_id}
           GROUP BY campaign_recipients.campaign_id
         ) campaign_replies ON campaign_replies.campaign_id = campaigns.id
       SQL
@@ -185,11 +186,11 @@ module Campaigns
 
     def kpi
       window_start = KPI_WINDOW_DAYS.days.ago
-      campaigns = @user.campaigns.where("campaigns.created_at >= ?", window_start)
+      campaigns = @project.campaigns.where("campaigns.created_at >= ?", window_start)
       sent = campaigns.sum(:sent_count)
       delivered = campaigns.sum(:delivered_count)
       read = campaigns.sum(:read_count)
-      replied = @user.inbound_messages.where("inbound_messages.received_at >= ?", window_start).count
+      replied = @project.inbound_messages.where("inbound_messages.received_at >= ?", window_start).count
 
       {
         window_days: KPI_WINDOW_DAYS,

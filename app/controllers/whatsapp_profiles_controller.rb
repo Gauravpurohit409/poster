@@ -1,4 +1,5 @@
 class WhatsappProfilesController < ApplicationController
+  before_action :require_manager!
   before_action :load_account
 
   def show
@@ -42,7 +43,7 @@ class WhatsappProfilesController < ApplicationController
   private
 
   def load_account
-    @account = current_user.whatsapp_account
+    @account = current_project.whatsapp_account
   end
 
   def field_value

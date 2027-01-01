@@ -52,6 +52,21 @@ RSpec.describe Templates::ApplyStatus do
     expect(template.reload).to have_attributes(status: "approved", template_type: "IMAGE", header_format: "IMAGE")
   end
 
+  it "updates only the template on the webhook WABA when two projects share a name" do
+    owner = create(:user)
+    other = Project.create!(name: "Second desk")
+    owner.memberships.create!(project: other, role: "owner")
+    other.ensure_defaults!
+    template.user.whatsapp_account.update!(waba_id: "waba-a")
+    other.whatsapp_account.update!(waba_id: "waba-b")
+    twin = create(:template, user: owner, project: other, status: "pending", name: template.name, meta_template_id: "tpl_other")
+
+    described_class.call("waba_id" => "waba-a", "value" => { "event" => "APPROVED", "message_template_name" => template.name, "message_template_language" => template.language })
+
+    expect(template.reload.status).to eq("approved")
+    expect(twin.reload.status).to eq("pending")
+  end
+
   it "keeps the type through the demo review" do
     demo = create(:template, template_type: "DOCUMENT", status: "pending", sample_media_url: "https://cdn.example.com/menu.pdf")
     demo.user.whatsapp_account.update!(demo_mode: true)

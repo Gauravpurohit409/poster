@@ -7,8 +7,9 @@ module Campaigns
   class AudienceDirectory
     Entry = Struct.new(:phone, :name, :opted_in, :opted_out, :blocked, :source, keyword_init: true)
 
-    def initialize(user)
-      @user = user
+    def initialize(user = nil, project: nil)
+      @project = Project.resolve_scope(user: user, project: project)
+      @user = user || @project&.owner
     end
 
     def entries
@@ -37,32 +38,32 @@ module Campaigns
     end
 
     def opted_out?(phone)
-      Contacts::Sendable.excluded?(user: @user, phone_number: phone)
+      Contacts::Sendable.excluded?(project: @project, phone_number: phone)
     end
 
     def tag_options
       return [] unless tag_model?
 
-      @user.tags.order(:name).map { |tag| option_for(tag) }
+      @project.tags.order(:name).map { |tag| option_for(tag) }
     end
 
     def list_options
       return [] unless list_model?
 
-      @user.contact_lists.order(:name).map { |list| option_for(list) }
+      @project.contact_lists.order(:name).map { |list| option_for(list) }
     end
 
     def from_tag(tag_id)
       return [] if tag_id.blank? || !tag_model?
 
-      tag = @user.tags.find_by(id: tag_id)
+      tag = @project.tags.find_by(id: tag_id)
       phones_for(tag)
     end
 
     def from_list(list_id)
       return [] if list_id.blank? || !list_model?
 
-      list = @user.contact_lists.find_by(id: list_id)
+      list = @project.contact_lists.find_by(id: list_id)
       phones_for(list)
     end
 
@@ -87,7 +88,7 @@ module Campaigns
         )
       end
 
-      @user.consents.find_each do |consent|
+      @project.consents.find_each do |consent|
         phone = consent.phone_number
         current = records[phone] || Entry.new(phone: phone, name: nil, opted_in: false, opted_out: false, blocked: false, source: consent.source)
         current.opted_in = consent.active?
@@ -101,7 +102,7 @@ module Campaigns
       end
 
       records.each_value do |entry|
-        entry.opted_out = true if Contacts::Sendable.excluded?(user: @user, phone_number: entry.phone)
+        entry.opted_out = true if Contacts::Sendable.excluded?(project: @project, phone_number: entry.phone)
         entry.opted_in = false if entry.opted_out || entry.blocked
       end
 
@@ -115,12 +116,12 @@ module Campaigns
     def contact_rows
       return [] unless contact_model?
 
-      @user.contacts.order(:phone_number)
+      @project.contacts.order(:phone_number)
     end
 
     def extra_phones
-      inbound = @user.inbound_messages.distinct.pluck(:from_number)
-      recipients = CampaignRecipient.joins(:campaign).where(campaigns: { user_id: @user.id }).distinct.pluck(:phone_number)
+      inbound = @project.inbound_messages.distinct.pluck(:from_number)
+      recipients = CampaignRecipient.joins(:campaign).where(campaigns: { project_id: @project.id }).distinct.pluck(:phone_number)
       (inbound + recipients).map { |phone| PhoneNumbers.normalize(phone) }.uniq
     end
 

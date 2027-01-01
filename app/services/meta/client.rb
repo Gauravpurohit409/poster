@@ -81,6 +81,23 @@ module Meta
       )
     end
 
+    def send_text_message(to:, body:)
+      if demo?
+        return { "messages" => [ { "id" => "wamid.demo.#{SecureRandom.hex(12)}" } ] }
+      end
+
+      post(
+        "#{@account.phone_number_id}/messages",
+        {
+          messaging_product: "whatsapp",
+          recipient_type: "individual",
+          to: to,
+          type: "text",
+          text: { preview_url: false, body: body }
+        }
+      )
+    end
+
     def delete_template(template)
       return true if demo?
 

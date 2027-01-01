@@ -4,12 +4,13 @@ module Contacts
   class Importer
     Result = Struct.new(:created, :updated, :errors, keyword_init: true)
 
-    def self.call(user:, file:, list: nil)
-      new(user: user, file: file, list: list).call
+    def self.call(file:, list: nil, user: nil, project: nil)
+      new(user: user, project: project, file: file, list: list).call
     end
 
-    def initialize(user:, file:, list:)
-      @user = user
+    def initialize(file:, list:, user: nil, project: nil)
+      @project = Project.resolve_scope(user: user, project: project)
+      @user = user || @project&.owner
       @file = file
       @list = list
     end
@@ -33,7 +34,7 @@ module Contacts
           next
         end
 
-        contact = @user.contacts.find_or_initialize_by(phone_number: phone)
+        contact = @project.contacts.find_or_initialize_by(phone_number: phone)
         new_record = contact.new_record?
         contact.name = row["name"].to_s.strip.presence || contact.name
         source = normalize_source(row["source"])
@@ -42,7 +43,7 @@ module Contacts
         contact.save!
 
         contact.apply_tag_names!(row["tags"]) if row["tags"].present?
-        contact.apply_attribute_pairs!(attribute_pairs_from(row))
+        apply_import_attributes(contact, row)
         list = @list || find_list(row["list"])
         contact.add_to_list!(list)
         record_consent(contact)
@@ -73,24 +74,34 @@ module Contacts
       cleaned = name.to_s.strip
       return if cleaned.blank?
 
-      @user.contact_lists.where("LOWER(name) = ?", cleaned.downcase).first || @user.contact_lists.create!(name: cleaned)
+      @project.contact_lists.where("LOWER(name) = ?", cleaned.downcase).first || @project.contact_lists.create!(name: cleaned)
     end
 
-    def attribute_pairs_from(row)
+    def apply_import_attributes(contact, row)
       reserved = %w[phone phone_number name tags source list]
-      row.headers.filter_map do |header|
+      row.headers.each do |header|
         next if header.blank? || reserved.include?(header.to_s.strip.downcase)
 
         value = row[header].to_s.strip
         next if value.blank?
 
-        "#{header.to_s.strip}=#{value}"
-      end.join("\n")
+        definition = find_definition(header)
+        record = contact.contact_attributes.find_or_initialize_by(key: definition.key)
+        record.value = value
+        record.save!
+      end
+    end
+
+    def find_definition(header)
+      cleaned = header.to_s.strip
+      @project.contact_attribute_definitions.where("LOWER(key) = :q OR LOWER(label) = :q", q: cleaned.downcase).first ||
+        ContactAttributeDefinition.find_or_create_for!(project: @project, key: cleaned, label: cleaned)
     end
 
     def record_consent(contact)
       source = Contact::OPT_IN_SOURCES.key?(contact.source) ? contact.source : "manual_entry"
       Consent.record!(
+        project: @project,
         user: @user,
         phone_number: contact.phone_number,
         source: source,

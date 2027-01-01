@@ -50,7 +50,7 @@ class Template < ApplicationRecord
 
   include MediaSource
 
-  belongs_to :user
+  include ProjectScoped
   has_many :campaigns, dependent: :restrict_with_error
 
   scope :approved, -> { where(status: "approved") }
@@ -64,7 +64,7 @@ class Template < ApplicationRecord
 
   validates :name, presence: true, length: { maximum: 512 },
     format: { with: /\A[a-z0-9_]+\z/, message: "can only use lowercase letters, numbers, and underscores" },
-    uniqueness: { scope: [ :user_id, :language ], message: "already exists for this language" }
+    uniqueness: { scope: [ :project_id, :language ], message: "already exists for this language" }
   validates :language, inclusion: { in: LANGUAGES.keys }
   validates :category, inclusion: { in: CATEGORIES }
   validates :status, inclusion: { in: STATUSES }
@@ -273,7 +273,7 @@ class Template < ApplicationRecord
   end
 
   def broadcast_status_change
-    broadcast_replace_to [ user, :templates ], target: self, partial: "templates/row", locals: { template: self }
+    broadcast_replace_to [ project, :templates ], target: self, partial: "templates/row", locals: { template: self }
     broadcast_replace_to self, target: "template_status_panel", partial: "templates/status_panel", locals: { template: self }
     broadcast_refresh_to self
   rescue StandardError => error

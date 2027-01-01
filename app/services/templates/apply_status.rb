@@ -15,7 +15,7 @@ module Templates
 
     def self.call(payload)
       value = payload["value"] || payload
-      template = find_template(value)
+      template = find_template(payload, value)
       return if template.nil?
 
       status = EVENTS[value["event"].to_s] || value["event"].to_s.downcase
@@ -31,14 +31,25 @@ module Templates
       template.update!(attributes)
     end
 
-    def self.find_template(value)
+    def self.find_template(payload, value)
+      scope = template_scope(payload)
+      return if scope.nil?
+
       id = value["message_template_id"].to_s
-      return Template.find_by(meta_template_id: id) if id.present?
+      return scope.find_by(meta_template_id: id) if id.present?
 
       name = value["message_template_name"]
       raw_language = value["message_template_language"].to_s
-      Template.find_by(name: name, language: raw_language.tr("-", "_")) ||
-        Template.find_by(name: name, language: raw_language)
+      scope.find_by(name: name, language: raw_language.tr("-", "_")) ||
+        scope.find_by(name: name, language: raw_language)
+    end
+
+    def self.template_scope(payload)
+      waba_id = payload.is_a?(Hash) ? payload["waba_id"].presence : nil
+      return Template.all if waba_id.blank?
+
+      account = WhatsappAccount.find_by(waba_id: waba_id)
+      account&.project&.templates
     end
   end
 end

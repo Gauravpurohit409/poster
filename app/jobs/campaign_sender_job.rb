@@ -25,12 +25,12 @@ class CampaignSenderJob < ApplicationJob
       end
 
       campaign.update!(status: "running", started_at: campaign.started_at || Time.current)
-      account = campaign.user.whatsapp_account
+      account = campaign.whatsapp_account
       gap = account&.demo_mode? ? 0.15 : 0.02
 
       campaign.recipients.where(status: "pending").find_each do |recipient|
-        if Contacts::Sendable.excluded?(user: campaign.user, phone_number: recipient.phone_number)
-          contact = Contact.find_by(user: campaign.user, phone_number: recipient.phone_number)
+        if Contacts::Sendable.excluded?(project: campaign.project, phone_number: recipient.phone_number)
+          contact = Contact.find_by(project: campaign.project, phone_number: recipient.phone_number)
           if contact&.blocked?
             recipient.mark_failed!(code: "blocked", message: "This person is blocked and cannot receive messages")
           else

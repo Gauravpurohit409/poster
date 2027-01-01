@@ -29,11 +29,16 @@
       <%= form.label :list_id, "List", class: label_class %>
       <%= form.select :list_id, @lists.map { |list| [ list.name, list.id ] }, { include_blank: "No list" }, class: field_class %>
     </div>
-    <div class="mt-4">
-      <%= form.label :attribute_pairs, "Custom attributes", class: label_class %>
-      <%= form.text_area :attribute_pairs, value: @contact.attribute_pairs, rows: 3, placeholder: "city=Kolkata\nplan=gold", class: field_class %>
-      <p class="mt-1 text-xs text-[#6a776f]">One attribute per line, as name=value.</p>
-    </div>
+    <% @definitions.each do |definition| %>
+      <div class="mt-4">
+        <label class="<%= label_class %>"><%= definition.label %>
+          <input type="text" name="contact[attribute_values][<%= definition.key %>]" maxlength="200" class="<%= field_class %>">
+        </label>
+      </div>
+    <% end %>
+    <% if @definitions.empty? %>
+      <p class="mt-4 text-sm text-[#6a776f]">Add attribute fields on Manage, then fill them here.</p>
+    <% end %>
   </div>
 
   <div class="flex flex-wrap gap-2">

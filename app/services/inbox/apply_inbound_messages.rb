@@ -1,8 +1,5 @@
 module Inbox
   class ApplyInboundMessages
-    STOP_WORDS = [ "stop", "stop all", "unsubscribe", "cancel", "end", "quit", "opt out", "optout" ].freeze
-    START_WORDS = %w[start unstop subscribe].freeze
-
     def self.call(payload)
       new(payload).call
     end
@@ -26,26 +23,47 @@ module Inbox
 
       from = PhoneNumbers.normalize(message["from"])
       text = text_of(message)
+      received_at = Time.zone.at(message["timestamp"].to_i)
       InboundMessage.create!(
         whatsapp_account: account,
         wa_message_id: id,
         from_number: from,
         message_type: message["type"].presence || "text",
         body: text,
-        received_at: Time.zone.at(message["timestamp"].to_i)
+        received_at: received_at
       )
 
-      word = text.to_s.downcase.gsub(/[[:punct:]]/, "").squeeze(" ").strip
-      if STOP_WORDS.include?(word)
-        Consent.revoke!(user: account.user, phone_number: from, reason: word)
-      elsif START_WORDS.include?(word)
-        Consent.restore!(user: account.user, phone_number: from)
-      end
-
-      contact = Contact.find_or_initialize_by(user: account.user, phone_number: from)
+      contact = Contact.find_or_initialize_by(project: account.project, phone_number: from)
       contact.source = "inbound_message" if contact.new_record?
-      contact.last_seen_at = Time.zone.at(message["timestamp"].to_i)
+      contact.last_seen_at = received_at
       contact.save if contact.changed?
+
+      setting = OptSetting.ensure_for!(account.project)
+      word = normalize_word(text)
+      if setting.opt_out_match?(word)
+        Consent.revoke!(project: account.project, phone_number: from, reason: word)
+        send_confirmation(account, setting, from, :opt_out)
+      elsif setting.opt_in_match?(word)
+        Consent.restore!(project: account.project, phone_number: from)
+        send_confirmation(account, setting, from, :opt_in)
+      end
+    end
+
+    def send_confirmation(account, setting, from, side)
+      enabled = side == :opt_out ? setting.opt_out_reply_enabled? : setting.opt_in_reply_enabled?
+      body = side == :opt_out ? setting.opt_out_reply : setting.opt_in_reply
+      return unless enabled && body.present?
+
+      ConfirmationSender.call(
+        account: account,
+        to: from,
+        body: body,
+        kind: side == :opt_out ? "opt_out_confirmation" : "opt_in_confirmation"
+      )
+    end
+
+    def normalize_word(text)
+      text.to_s.downcase.gsub(/[[:punct:]]/, "").squeeze(" ").strip
     end
 
     def text_of(message)

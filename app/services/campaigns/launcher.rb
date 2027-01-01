@@ -74,9 +74,9 @@ module Campaigns
 
     def exclude_unsendable_recipients!
       @campaign.recipients.where(status: %w[pending queued]).find_each do |recipient|
-        next unless Contacts::Sendable.excluded?(user: @campaign.user, phone_number: recipient.phone_number)
+        next unless Contacts::Sendable.excluded?(project: @campaign.project, phone_number: recipient.phone_number)
 
-        contact = Contact.find_by(user: @campaign.user, phone_number: recipient.phone_number)
+        contact = Contact.find_by(project: @campaign.project, phone_number: recipient.phone_number)
         if contact&.blocked?
           recipient.mark_failed!(code: "blocked", message: "This person is blocked and cannot receive messages")
         else
@@ -88,13 +88,13 @@ module Campaigns
     def sendable_recipients
       @sendable_recipients ||= @campaign.recipients.select do |recipient|
         %w[pending queued sent delivered read].include?(recipient.status) &&
-          !Contacts::Sendable.excluded?(user: @campaign.user, phone_number: recipient.phone_number)
+          !Contacts::Sendable.excluded?(project: @campaign.project, phone_number: recipient.phone_number)
       end
     end
 
     def missing_consent_numbers
       numbers = sendable_recipients.map(&:phone_number)
-      consented = Consent.where(user_id: @campaign.user_id, phone_number: numbers).pluck(:phone_number)
+      consented = Consent.where(project_id: @campaign.project_id, phone_number: numbers).pluck(:phone_number)
       numbers - consented
     end
 

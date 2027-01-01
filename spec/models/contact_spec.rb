@@ -29,7 +29,7 @@ RSpec.describe Contact, type: :model do
     duplicate = user.contacts.new(phone_number: "+91 98300 01111")
 
     expect(duplicate).not_to be_valid
-    expect(duplicate.errors[:phone_number]).to include("is already on this workspace")
+    expect(duplicate.errors[:phone_number]).to include("is already on this project")
   end
 
   it "lets two workspaces keep the same number" do

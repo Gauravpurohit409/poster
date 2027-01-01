@@ -1,6 +1,6 @@
 FactoryBot.define do
   factory :template do
-    user
+    user { create(:user) }
     sequence(:name) { |n| "order_ready_#{n}" }
     language { "en_US" }
     category { "UTILITY" }

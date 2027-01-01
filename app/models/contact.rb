@@ -17,7 +17,7 @@ class Contact < ApplicationRecord
 
   SOURCES = OPT_IN_SOURCES.merge(DIRECTORY_SOURCES).freeze
 
-  belongs_to :user
+  include ProjectScoped
   has_many :contact_tags, dependent: :destroy
   has_many :tags, through: :contact_tags
   has_many :list_members, dependent: :destroy
@@ -28,7 +28,7 @@ class Contact < ApplicationRecord
   before_validation :blank_name_to_nil
   before_validation :default_source
 
-  validates :phone_number, presence: true, uniqueness: { scope: :user_id, message: "is already on this workspace" }
+  validates :phone_number, presence: true, uniqueness: { scope: :project_id, message: "is already on this project" }
   validates :name, length: { maximum: 80 }, allow_blank: true
   validates :source, inclusion: { in: SOURCES.keys }
   validate :phone_number_looks_valid
@@ -50,7 +50,7 @@ class Contact < ApplicationRecord
   def consent_record
     return @consent_record if defined?(@consent_record)
 
-    @consent_record = Consent.find_by(user_id: user_id, phone_number: phone_number)
+    @consent_record = Consent.find_by(project_id: project_id, phone_number: phone_number)
   end
 
   def consent_record=(record)
@@ -58,7 +58,7 @@ class Contact < ApplicationRecord
   end
 
   def opted_out?
-    consent_record&.revoked_at.present? || MarketingSuppression.suppressed?(user: user, phone_number: phone_number)
+    consent_record&.revoked_at.present? || MarketingSuppression.suppressed?(project: project, phone_number: phone_number)
   end
 
   def opted_in?
@@ -89,23 +89,40 @@ class Contact < ApplicationRecord
   def apply_tag_names!(raw)
     names = raw.to_s.split(",").map(&:strip).reject(&:blank?).uniq
     names.each do |name|
-      tag = Tag.find_or_create_for!(user: user, name: name)
+      tag = Tag.find_or_create_for!(project: project, name: name)
       contact_tags.find_or_create_by!(tag: tag) if tag
     end
   end
 
   def replace_tag_names!(raw)
     names = raw.to_s.split(",").map(&:strip).reject(&:blank?).uniq
-    tags_to_keep = names.map { |name| Tag.find_or_create_for!(user: user, name: name) }.compact
+    tags_to_keep = names.map { |name| Tag.find_or_create_for!(project: project, name: name) }.compact
     self.tags = tags_to_keep
   end
 
   def apply_attribute_pairs!(raw)
     parse_attribute_pairs(raw).each do |key, value|
+      ContactAttributeDefinition.find_or_create_for!(project: project, key: key)
       record = contact_attributes.find_or_initialize_by(key: key)
       record.value = value
       record.save!
     end
+  end
+
+  def apply_attribute_values!(values)
+    hash = values.respond_to?(:to_unsafe_h) ? values.to_unsafe_h : values.to_h
+    hash.each do |key, value|
+      definition = project.contact_attribute_definitions.where("LOWER(key) = ?", key.to_s.downcase).first
+      next if definition.nil?
+
+      record = contact_attributes.find_or_initialize_by(key: definition.key)
+      record.value = value.to_s.strip.presence
+      record.save!
+    end
+  end
+
+  def attribute_value(key)
+    contact_attributes.find { |attribute| attribute.key.to_s.casecmp?(key.to_s) }&.value
   end
 
   def add_to_list!(list)

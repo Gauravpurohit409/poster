@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_30_140000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_30_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -86,6 +86,9 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_30_140000) do
     t.jsonb "invalid_numbers", default: [], null: false
     t.integer "duplicates_removed", default: 0, null: false
     t.integer "opted_out_excluded", default: 0, null: false
+    t.bigint "project_id", null: false
+    t.jsonb "parameter_mappings", default: {}, null: false
+    t.index ["project_id"], name: "index_campaigns_on_project_id"
     t.index ["status"], name: "index_campaigns_on_status"
     t.index ["template_id"], name: "index_campaigns_on_template_id"
     t.index ["user_id", "created_at"], name: "index_campaigns_on_user_id_and_created_at"
@@ -104,8 +107,21 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_30_140000) do
     t.string "revoked_reason"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["user_id", "phone_number"], name: "index_consents_on_user_id_and_phone_number", unique: true
+    t.bigint "project_id", null: false
+    t.index ["project_id", "phone_number"], name: "index_consents_on_project_id_and_phone_number", unique: true
+    t.index ["project_id"], name: "index_consents_on_project_id"
     t.index ["user_id"], name: "index_consents_on_user_id"
+  end
+
+  create_table "contact_attribute_definitions", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.string "key", null: false
+    t.string "label", null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "project_id, lower((key)::text)", name: "index_attribute_definitions_on_project_and_lower_key", unique: true
+    t.index ["project_id"], name: "index_contact_attribute_definitions_on_project_id"
   end
 
   create_table "contact_attributes", force: :cascade do |t|
@@ -123,7 +139,9 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_30_140000) do
     t.string "name", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["user_id", "name"], name: "index_contact_lists_on_user_id_and_name", unique: true
+    t.bigint "project_id", null: false
+    t.index ["project_id", "name"], name: "index_contact_lists_on_project_id_and_name", unique: true
+    t.index ["project_id"], name: "index_contact_lists_on_project_id"
     t.index ["user_id"], name: "index_contact_lists_on_user_id"
   end
 
@@ -146,10 +164,12 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_30_140000) do
     t.string "source", default: "manual_entry", null: false
     t.datetime "blocked_at"
     t.datetime "last_seen_at"
+    t.bigint "project_id", null: false
+    t.index ["project_id", "phone_number"], name: "index_contacts_on_project_id_and_phone_number", unique: true
+    t.index ["project_id"], name: "index_contacts_on_project_id"
     t.index ["user_id", "blocked_at"], name: "index_contacts_on_user_id_and_blocked_at"
     t.index ["user_id", "created_at"], name: "index_contacts_on_user_id_and_created_at"
     t.index ["user_id", "last_seen_at"], name: "index_contacts_on_user_id_and_last_seen_at"
-    t.index ["user_id", "phone_number"], name: "index_contacts_on_user_id_and_phone_number", unique: true
     t.index ["user_id", "source"], name: "index_contacts_on_user_id_and_source"
     t.index ["user_id"], name: "index_contacts_on_user_id"
   end
@@ -193,8 +213,74 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_30_140000) do
     t.string "phone_digest", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["user_id", "phone_digest"], name: "index_marketing_suppressions_on_user_id_and_phone_digest", unique: true
+    t.bigint "project_id", null: false
+    t.index ["project_id", "phone_digest"], name: "index_marketing_suppressions_on_project_id_and_phone_digest", unique: true
+    t.index ["project_id"], name: "index_marketing_suppressions_on_project_id"
     t.index ["user_id"], name: "index_marketing_suppressions_on_user_id"
+  end
+
+  create_table "memberships", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "project_id", null: false
+    t.string "role", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["project_id"], name: "index_memberships_on_project_id"
+    t.index ["user_id", "project_id"], name: "index_memberships_on_user_id_and_project_id", unique: true
+    t.index ["user_id"], name: "index_memberships_on_user_id"
+  end
+
+  create_table "opt_settings", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.boolean "opt_out_reply_enabled", default: false, null: false
+    t.boolean "opt_in_reply_enabled", default: false, null: false
+    t.jsonb "opt_out_keywords", default: [], null: false
+    t.jsonb "opt_in_keywords", default: [], null: false
+    t.text "opt_out_reply"
+    t.text "opt_in_reply"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["project_id"], name: "index_opt_settings_on_project_id", unique: true
+  end
+
+  create_table "outbound_messages", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.bigint "whatsapp_account_id", null: false
+    t.bigint "user_id"
+    t.string "to_number", null: false
+    t.text "body", null: false
+    t.string "kind", default: "chat", null: false
+    t.string "message_id"
+    t.string "status", default: "sent", null: false
+    t.string "error_message"
+    t.datetime "sent_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["project_id"], name: "index_outbound_messages_on_project_id"
+    t.index ["user_id"], name: "index_outbound_messages_on_user_id"
+    t.index ["whatsapp_account_id", "to_number", "sent_at"], name: "index_outbound_messages_on_account_number_sent"
+    t.index ["whatsapp_account_id"], name: "index_outbound_messages_on_whatsapp_account_id"
+  end
+
+  create_table "project_invites", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.bigint "invited_by_id", null: false
+    t.string "email", null: false
+    t.string "role", null: false
+    t.string "token", null: false
+    t.datetime "accepted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["invited_by_id"], name: "index_project_invites_on_invited_by_id"
+    t.index ["project_id", "email"], name: "index_project_invites_on_project_id_and_email"
+    t.index ["project_id"], name: "index_project_invites_on_project_id"
+    t.index ["token"], name: "index_project_invites_on_token", unique: true
+  end
+
+  create_table "projects", force: :cascade do |t|
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
   end
 
   create_table "tags", force: :cascade do |t|
@@ -202,7 +288,9 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_30_140000) do
     t.string "name", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["user_id", "name"], name: "index_tags_on_user_id_and_name", unique: true
+    t.bigint "project_id", null: false
+    t.index ["project_id", "name"], name: "index_tags_on_project_id_and_name", unique: true
+    t.index ["project_id"], name: "index_tags_on_project_id"
     t.index ["user_id"], name: "index_tags_on_user_id"
   end
 
@@ -227,10 +315,12 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_30_140000) do
     t.string "header_format"
     t.string "sample_media_url"
     t.text "submission_error"
+    t.bigint "project_id", null: false
     t.index ["meta_template_id"], name: "index_templates_on_meta_template_id"
+    t.index ["project_id", "name", "language"], name: "index_templates_on_project_id_and_name_and_language", unique: true
+    t.index ["project_id"], name: "index_templates_on_project_id"
     t.index ["status"], name: "index_templates_on_status"
     t.index ["template_type"], name: "index_templates_on_template_type"
-    t.index ["user_id", "name", "language"], name: "index_templates_on_user_id_and_name_and_language", unique: true
     t.index ["user_id"], name: "index_templates_on_user_id"
   end
 
@@ -286,8 +376,9 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_30_140000) do
     t.boolean "restricted", default: false, null: false
     t.boolean "reconnect_required", default: false, null: false
     t.datetime "subscribed_at"
+    t.bigint "project_id", null: false
     t.index ["phone_number_id"], name: "index_whatsapp_accounts_on_phone_number_id", unique: true
-    t.index ["user_id"], name: "index_whatsapp_accounts_on_user_id", unique: true
+    t.index ["project_id"], name: "index_whatsapp_accounts_on_project_id", unique: true
     t.index ["waba_id"], name: "index_whatsapp_accounts_on_waba_id", unique: true
   end
 
@@ -322,21 +413,38 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_30_140000) do
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "campaign_recipients", "campaigns"
+  add_foreign_key "campaigns", "projects"
   add_foreign_key "campaigns", "templates"
   add_foreign_key "campaigns", "templates", column: "variant_template_id"
   add_foreign_key "campaigns", "users"
+  add_foreign_key "consents", "projects"
   add_foreign_key "consents", "users"
+  add_foreign_key "contact_attribute_definitions", "projects"
   add_foreign_key "contact_attributes", "contacts"
+  add_foreign_key "contact_lists", "projects"
   add_foreign_key "contact_lists", "users"
   add_foreign_key "contact_tags", "contacts"
   add_foreign_key "contact_tags", "tags"
+  add_foreign_key "contacts", "projects"
   add_foreign_key "contacts", "users"
   add_foreign_key "inbound_messages", "whatsapp_accounts"
   add_foreign_key "list_members", "contact_lists"
   add_foreign_key "list_members", "contacts"
+  add_foreign_key "marketing_suppressions", "projects"
   add_foreign_key "marketing_suppressions", "users"
+  add_foreign_key "memberships", "projects"
+  add_foreign_key "memberships", "users"
+  add_foreign_key "opt_settings", "projects"
+  add_foreign_key "outbound_messages", "projects"
+  add_foreign_key "outbound_messages", "users"
+  add_foreign_key "outbound_messages", "whatsapp_accounts"
+  add_foreign_key "project_invites", "projects"
+  add_foreign_key "project_invites", "users", column: "invited_by_id"
+  add_foreign_key "tags", "projects"
   add_foreign_key "tags", "users"
+  add_foreign_key "templates", "projects"
   add_foreign_key "templates", "users"
+  add_foreign_key "whatsapp_accounts", "projects"
   add_foreign_key "whatsapp_accounts", "users"
   add_foreign_key "whatsapp_profiles", "whatsapp_accounts"
 end

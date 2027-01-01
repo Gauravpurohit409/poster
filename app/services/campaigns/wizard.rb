@@ -1,7 +1,8 @@
 module Campaigns
   class Wizard
-    def initialize(user:, campaign:, params:)
-      @user = user
+    def initialize(campaign:, params:, user: nil, project: nil)
+      @project = Project.resolve_scope(user: user, project: project) || campaign.project
+      @user = user || @project&.owner
       @campaign = campaign
       @params = params
     end
@@ -35,12 +36,13 @@ module Campaigns
 
     def assign_campaign
       @campaign.name = campaign_params[:name].to_s.strip
-      template = @user.templates.approved.find_by(id: campaign_params[:template_id])
+      template = @project.templates.approved.find_by(id: campaign_params[:template_id])
       if template
         @campaign.template = template
       else
         @campaign.errors.add(:template, "must be an approved template")
       end
+      @campaign.parameter_mappings = parameter_mappings_for(@campaign.template)
       @campaign.default_parameters = default_parameters_for(@campaign.template)
       @campaign.audience_source = audience_source
       @campaign.audience_config = audience_config
@@ -67,7 +69,10 @@ module Campaigns
     def replace_recipients(audience)
       @campaign.recipients.delete_all
       audience.recipients.each do |row|
-        @campaign.recipients.create!(phone_number: row.phone, parameters: row.parameters)
+        @campaign.recipients.create!(
+          phone_number: row.phone,
+          parameters: Campaigns::ParameterResolver.call(campaign: @campaign, phone: row.phone, csv_parameters: row.parameters)
+        )
       end
     end
 
@@ -78,6 +83,7 @@ module Campaigns
       wording = consent_note.presence || "Opted in on Contacts"
       audience.recipients.each do |row|
         Consent.record!(
+          project: @project,
           user: @user,
           phone_number: row.phone,
           source: "campaign_upload",
@@ -139,6 +145,7 @@ module Campaigns
       end
 
       Campaigns::AudienceBuilder.call(
+        project: @project,
         user: @user,
         source: audience_source,
         text: audience_text,
@@ -156,7 +163,7 @@ module Campaigns
 
     def saved_csv_audience
       rows = @campaign.recipients.map { |recipient| AudienceParser::Row.new(phone: recipient.phone_number, parameters: recipient.parameters) }
-      directory = AudienceDirectory.new(@user)
+      directory = AudienceDirectory.new(@user, project: @project)
       kept = rows.reject { |row| directory.opted_out?(row.phone) }
       AudienceBuilder::Result.new(
         recipients: kept,
@@ -265,6 +272,13 @@ module Campaigns
     def default_parameters_for(template)
       return {} if template.nil?
 
+      mappings = @campaign.parameter_mappings.to_h.stringify_keys
+      from_mappings = mappings.each_with_object({}) do |(key, mapping), memo|
+        fallback = mapping.to_h.stringify_keys["fallback"].to_s.strip
+        memo[key] = fallback if fallback.present?
+      end
+      return from_mappings if from_mappings.any? || @params[:parameter_mappings].present?
+
       raw = @params[:default_parameters]
       return @campaign.default_parameters.to_h if raw.blank?
       return {} unless raw.respond_to?(:each)
@@ -275,6 +289,32 @@ module Campaigns
         cleaned = value.to_s.strip
         memo[key] = cleaned if cleaned.present?
       end
+    end
+
+    def parameter_mappings_for(template)
+      return {} if template.nil?
+
+      raw = @params[:parameter_mappings]
+      return @campaign.parameter_mappings.to_h if raw.blank?
+      return {} unless raw.respond_to?(:each)
+
+      allowed = template.required_parameter_keys
+      hash = raw.respond_to?(:to_unsafe_h) ? raw.to_unsafe_h : raw.to_h
+      hash.stringify_keys.slice(*allowed).each_with_object({}) do |(key, mapping), memo|
+        data = mapping.respond_to?(:to_unsafe_h) ? mapping.to_unsafe_h : mapping.to_h
+        data = data.stringify_keys
+        source = data["source"].to_s
+        source = "fixed" unless allowed_mapping_source?(source)
+        memo[key] = { "source" => source, "fallback" => data["fallback"].to_s.strip }
+      end
+    end
+
+    def allowed_mapping_source?(source)
+      return true if %w[fixed name phone_number].include?(source)
+      return false unless source.start_with?("attribute:")
+
+      key = source.delete_prefix("attribute:")
+      @project.contact_attribute_definitions.where("LOWER(key) = ?", key.downcase).exists?
     end
   end
 end

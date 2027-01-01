@@ -21,7 +21,7 @@
   <% if template.rejection_reason.present? %>
     <p class="mt-4 rounded-2xl bg-[#fff5f2] px-4 py-3 text-sm leading-relaxed text-[#7a2a22]"><%= template.rejection_reason %></p>
   <% elsif template.pending? %>
-    <% if template.user.whatsapp_account&.demo_mode? %>
+    <% if template.project.whatsapp_account&.demo_mode? %>
       <p class="mt-4 text-sm leading-relaxed text-[#5c6b63]">Pending demo review. The decision lands in a few seconds and this page updates on its own.</p>
     <% else %>
       <p class="mt-4 text-sm leading-relaxed text-[#5c6b63]">Meta is reviewing this. A decision usually lands within a day. This page updates on its own when the webhook arrives.</p>

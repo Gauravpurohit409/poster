@@ -88,7 +88,7 @@ RSpec.describe "Contacts", type: :request do
     post contacts_path, params: { contact: { name: "Asha again", phone_number: "+91 98300 01111", source: "website_form" } }
 
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response.body).to include("Phone number is already on this workspace")
+    expect(response.body).to include("Phone number is already on this project")
     expect(user.contacts.count).to eq(1)
   end
 

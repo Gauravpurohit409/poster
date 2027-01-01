@@ -2,7 +2,7 @@ class SimulateTemplateReviewJob < ApplicationJob
   def perform(template_id)
     template = Template.find(template_id)
     return unless template.pending?
-    return unless template.user.whatsapp_account&.demo_mode?
+    return unless template.project.whatsapp_account&.demo_mode?
 
     if template.body.match?(/legal action|scam|you have won/i) || template.name.include?("reject")
       template.update!(
