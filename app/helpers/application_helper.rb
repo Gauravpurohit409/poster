@@ -44,6 +44,8 @@ module ApplicationHelper
   def nav_active?(path)
     if path == dashboard_path
       request.path == dashboard_path
+    elsif path == projects_path
+      request.path == projects_path
     elsif path == inbox_path
       request.path == inbox_path && params[:view] != "contacts"
     elsif path == contacts_inbox_path
@@ -151,6 +153,20 @@ module ApplicationHelper
     else
       "Good evening"
     end
+  end
+
+  def project_whatsapp_status(account)
+    return [ "Not set up", "bg-[#eef2f0] text-[#4d5b54]" ] if account.nil?
+    return [ "Demo", "bg-[#fff4d8] text-[#8a5a10]" ] if account.demo_mode?
+    return [ "Connected", "bg-[#e5f6ec] text-[#0f7a3e]" ] if account.connected?
+
+    [ "Not connected", "bg-[#e8eeea] text-[#4d5b54]" ]
+  end
+
+  def project_whatsapp_number(account)
+    return "No number yet" if account.nil?
+
+    account.display_phone.presence || (account.demo_mode? ? "Demo number not set" : "Number not reported")
   end
 
   def fill_variables(text, examples, prefix)
