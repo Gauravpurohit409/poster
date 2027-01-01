@@ -26,7 +26,7 @@ class InboxController < ApplicationController
   rescue ArgumentError => error
     redirect_to inbox_path(thread_params), alert: error.message
   rescue Meta::Client::Error => error
-    redirect_to inbox_path(thread_params), alert: error.message
+    redirect_to inbox_path(thread_params), alert: error.display_message
   end
 
   def demo_lead

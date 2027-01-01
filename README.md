@@ -90,6 +90,10 @@ The Profile page shows the business profile customers see on WhatsApp. Editable 
 
 The WhatsApp page shows whether the workspace is connected. A connected workspace lists the WhatsApp Business account id, phone number id, the number customers see, the business name, and whether the webhook subscription is in place, and it offers Disconnect instead of Connect. A workspace that is not connected offers Connect with Meta. If Meta refuses a step (the code exchange, the webhook subscription, or the phone number registration), the page stays on Connect and names the step and Meta's reason.
 
+### "Viewer cannot access the provided Paid Message Account"
+
+Meta bills every send to a [Messaging account](https://developers.facebook.com/documentation/business-messaging/whatsapp/account-model-evolution/messaging/), which also holds the templates, and picks it from the access token and phone number. One number can have several. When Meta picks one the token cannot use, it refuses the send with error 10. Poster then sends once more with `messaging_account_id` set to the connected account. If Meta refuses that too, the error names the account: check who can use it in Meta Business Suite under Settings, Accounts, Messaging accounts.
+
 ### People without a phone number
 
 WhatsApp users with a username may not share their number. Meta then leaves `from` out of the webhook and sends only `from_user_id`, a [business-scoped user id](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-scoped-user-ids) (BSUID) such as `US.13491208655302741918`. Poster keeps contacts, consent, STOP, erasure, and Live Chat replies by that id, and adds the number to the same contact when Meta later sends it. Replies go to `recipient` instead of `to`. Campaigns still need a phone number, so these contacts are left out of them.

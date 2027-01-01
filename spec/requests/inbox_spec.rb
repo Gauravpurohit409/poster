@@ -32,6 +32,25 @@ RSpec.describe "Inbox", type: :request do
     expect(response.body).to include('href="/inbox"')
   end
 
+  it "says which Messaging account blocked a reply" do
+    user = create(:user)
+    user.whatsapp_account.update!(demo_mode: false, waba_id: "111", phone_number_id: "222", access_token: "tok")
+    InboundMessage.create!(whatsapp_account: user.whatsapp_account, wa_message_id: "in", from_number: "919830001111", body: "Hi", received_at: Time.current)
+    stub_graph_client do |stub|
+      [ "999", "111" ].each do |id|
+        stub.post("/test/222/messages") do
+          [ 400, graph_json, graph_error("(#10) Viewer cannot access the provided Paid Message Account #{id}", 10) ]
+        end
+      end
+    end
+    sign_in user
+
+    post inbox_reply_path, params: { number: "919830001111", body: "Yes, we have it" }
+
+    expect(flash[:alert]).to include("cannot use Messaging account 999 or the connected one, 111", "Meta code 10, trace AbCdEf123")
+    expect(OutboundMessage.count).to eq(0)
+  end
+
   it "shows an empty state" do
     sign_in create(:user)
 
